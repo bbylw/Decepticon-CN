@@ -11,8 +11,6 @@
   </picture>
 </a>
 
-> 本文是 Decepticon 官方 [README](https://github.com/BitterSecurity/Decepticon/blob/main/README.md) 的中文翻译，如有出入以英文原文为准。中文文档站点：https://decepticon.ndjp.net
-
 <div align="center">
   <img src="https://raw.githubusercontent.com/BitterSecurity/Decepticon/main/assets/logo_banner.png" alt="Decepticon Logo">
 </div>

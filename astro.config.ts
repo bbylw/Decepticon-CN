@@ -5,7 +5,7 @@ import nimbus, {
 } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
 
-const SITE = "https://decepticon-cn.pages.dev";
+const SITE = "https://decepticon.ndjp.net";
 const REPO = "https://github.com/BitterSecurity/Decepticon";
 
 const nimbusConfig = defineNimbusConfig({

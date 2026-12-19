@@ -13,3 +13,5 @@ ignoredBuiltDependencies: # pnpm 10
   - esbuild
   - sharp
   - workerd
+minimumReleaseAgeExclude:
+  - "@cloudflare/nimbus-docs"

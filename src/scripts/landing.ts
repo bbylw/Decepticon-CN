@@ -1,45 +1,35 @@
-// Landing page interactions: header scroll state, mobile menu, copy buttons,
-// and the OS tabs in the quick-start section. Idempotent, re-bound on every
-// Astro page load.
+// Landing page interactions: header scroll state, mobile menu (native
+// popover), copy buttons, and the OS tabs in the quick-start section.
+// Every listener is bound per instance and released on astro:before-swap so
+// the page survives client-side navigations cleanly.
 
 function initHeader() {
   const header = document.querySelector<HTMLElement>("[data-dc-header]");
-  if (!header) return;
+  if (!header || header.dataset.dcScroll === "1") return;
+  header.dataset.dcScroll = "1";
+  const ac = new AbortController();
   const onScroll = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
-  if (header.dataset.dcScroll !== "1") {
-    header.dataset.dcScroll = "1";
-    window.addEventListener("scroll", onScroll, { passive: true });
-    document.addEventListener("astro:before-swap", () => {
-      window.removeEventListener("scroll", onScroll);
-      header.dataset.dcScroll = "0";
-    });
-  }
+  window.addEventListener("scroll", onScroll, { passive: true, signal: ac.signal });
+  document.addEventListener(
+    "astro:before-swap",
+    () => {
+      ac.abort();
+      delete header.dataset.dcScroll;
+    },
+    { once: true },
+  );
   onScroll();
 }
 
 function initMobileMenu() {
-  document.querySelectorAll<HTMLElement>("[data-dc-menu-btn]").forEach((btn) => {
-    if (btn.dataset.dcInit === "1") return;
-    btn.dataset.dcInit = "1";
-    const menu = document.querySelector<HTMLElement>("[data-dc-mobile-menu]");
-    const openIcon = btn.querySelector<HTMLElement>("[data-dc-icon-open]");
-    const closeIcon = btn.querySelector<HTMLElement>("[data-dc-icon-close]");
-    if (!menu) return;
-    btn.addEventListener("click", () => {
-      const isOpen = !menu.classList.contains("hidden");
-      menu.classList.toggle("hidden", isOpen);
-      btn.setAttribute("aria-expanded", String(!isOpen));
-      openIcon?.classList.toggle("hidden", !isOpen);
-      closeIcon?.classList.toggle("hidden", isOpen);
-    });
-    menu.querySelectorAll("a").forEach((a) => {
-      a.addEventListener("click", () => {
-        menu.classList.add("hidden");
-        btn.setAttribute("aria-expanded", "false");
-        openIcon?.classList.remove("hidden");
-        closeIcon?.classList.add("hidden");
-      });
-    });
+  const menu = document.querySelector<HTMLElement>("#dc-mobile-menu");
+  if (!menu || menu.dataset.dcInit === "1") return;
+  menu.dataset.dcInit = "1";
+  // A hash link inside the popover should dismiss it before scrolling.
+  menu.addEventListener("click", (e) => {
+    const link = (e.target as Element | null)?.closest("a");
+    if (!link) return;
+    if ("hidePopover" in menu && menu.matches(":popover-open")) menu.hidePopover();
   });
 }
 
@@ -83,33 +73,54 @@ function initCopy() {
 }
 
 function initOsTabs() {
-  const buttons = Array.from(document.querySelectorAll<HTMLElement>("[data-dc-os-btn]"));
-  if (buttons.length === 0) return;
+  const tablist = document.querySelector<HTMLElement>("[data-dc-os-tablist]");
+  if (!tablist || tablist.dataset.dcInit === "1") return;
+  tablist.dataset.dcInit = "1";
+  const buttons = Array.from(tablist.querySelectorAll<HTMLButtonElement>("[data-dc-os-btn]"));
   const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-dc-os-panel]"));
   const syncWrap = document.querySelector<HTMLElement>("[data-dc-copy-sync]");
   const syncBtn = syncWrap?.querySelector<HTMLElement>("[data-dc-copy]");
+  if (buttons.length === 0) return;
 
-  const activate = (value: string) => {
-    buttons.forEach((b) => {
+  const activate = (value: string, focus = false) => {
+    for (const b of buttons) {
       const active = b.dataset.dcOsBtn === value;
       b.setAttribute("aria-selected", String(active));
+      b.tabIndex = active ? 0 : -1;
       b.classList.toggle("bg-dc-red", active);
       b.classList.toggle("text-white", active);
-      b.classList.toggle("text-dc-fog-3", !active);
-    });
+      b.classList.toggle("font-semibold", active);
+      b.classList.toggle("ring-2", active);
+      b.classList.toggle("ring-white/80", active);
+      b.classList.toggle("underline", active);
+      b.classList.toggle("decoration-white", active);
+      b.classList.toggle("decoration-2", active);
+      b.classList.toggle("underline-offset-[3px]", active);
+      b.classList.toggle("text-dc-fog-2", !active);
+      b.classList.toggle("hover:text-white", !active);
+      if (active && focus) b.focus();
+    }
     let code = "";
-    panels.forEach((p) => {
+    for (const p of panels) {
       const active = p.dataset.dcOsPanel === value;
       p.hidden = !active;
       if (active) code = p.dataset.code ?? "";
-    });
+    }
     if (syncBtn && code) syncBtn.dataset.dcCopy = code;
   };
 
-  buttons.forEach((b) => {
-    if (b.dataset.dcInit === "1") return;
-    b.dataset.dcInit = "1";
+  buttons.forEach((b, i) => {
     b.addEventListener("click", () => activate(b.dataset.dcOsBtn ?? "unix"));
+    b.addEventListener("keydown", (e) => {
+      let next = -1;
+      if (e.key === "ArrowRight") next = (i + 1) % buttons.length;
+      else if (e.key === "ArrowLeft") next = (i - 1 + buttons.length) % buttons.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = buttons.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      activate(buttons[next].dataset.dcOsBtn ?? "unix", true);
+    });
   });
 }
 

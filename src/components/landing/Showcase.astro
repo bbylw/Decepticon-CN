@@ -1,14 +1,23 @@
 ---
 import { showcaseSlides } from "@/data/landing";
+
+const total = showcaseSlides.length;
+const totalLabel = String(total).padStart(2, "0");
+const sizes = "(max-width: 1023px) 92vw, 620px";
 ---
 
 <div class="relative" data-dc-showcase>
   <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-dc-red/15 blur-3xl"></div>
   <div
     class="overflow-hidden rounded-2xl border border-white/12 bg-[#08080d] shadow-[0_50px_140px_-50px_rgba(0,0,0,0.95)]"
+    role="region"
+    aria-label="Decepticon 工作区预览"
   >
     <!-- window chrome -->
-    <div class="flex items-center gap-3 border-b border-white/10 bg-white/[0.02] px-4 py-2.5">
+    <div
+      class="flex items-center gap-3 border-b border-white/10 bg-white/[0.02] px-4 py-2.5"
+      aria-hidden="true"
+    >
       <div class="flex items-center gap-2">
         <span class="size-2.5 rounded-full bg-dc-red/80"></span>
         <span class="size-2.5 rounded-full bg-dc-amber/70"></span>
@@ -27,26 +36,49 @@ import { showcaseSlides } from "@/data/landing";
       </span>
     </div>
 
-    <!-- slides -->
+    <!-- slides (tab panels) -->
     <div class="relative aspect-[1600/856] overflow-hidden bg-dc-ink-2">
       {
         showcaseSlides.map((s, i) => (
           <div
             data-dc-slide={i}
+            id={`dc-sc-panel-${i}`}
+            role="tabpanel"
+            aria-labelledby={`dc-sc-tab-${i}`}
+            aria-hidden={i === 0 ? "false" : "true"}
+            inert={i === 0 ? undefined : true}
             class:list={[
-              "absolute inset-0 transition-opacity duration-700 ease-out",
+              "absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none",
               i === 0 ? "opacity-100" : "opacity-0",
             ]}
           >
-            <img
-              src={s.src}
-              alt={s.title}
-              width={s.width}
-              height={s.height}
-              loading={i === 0 ? "eager" : "lazy"}
-              decoding="async"
-              class="h-full w-full object-cover object-left-top"
-            />
+            <picture>
+              <source
+                type="image/avif"
+                srcset={`/brand/${s.slug}-800.avif 800w, /brand/${s.slug}-1600.avif 1600w`}
+                sizes={sizes}
+                width={s.width}
+                height={s.height}
+              />
+              <source
+                type="image/webp"
+                srcset={`/brand/${s.slug}-800.webp 800w, /brand/${s.slug}-1600.webp 1600w`}
+                sizes={sizes}
+                width={s.width}
+                height={s.height}
+              />
+              <img
+                src={`/brand/${s.slug}-1600.webp`}
+                alt={s.alt}
+                width={s.width}
+                height={s.height}
+                decoding="async"
+                {...(i === 0
+                  ? { fetchpriority: "high" }
+                  : { fetchpriority: "low", loading: "lazy" })}
+                class="h-full w-full object-cover object-left-top"
+              />
+            </picture>
           </div>
         ))
       }
@@ -60,7 +92,7 @@ import { showcaseSlides } from "@/data/landing";
             data-dc-slide-caption={i}
             aria-hidden={i === 0 ? "false" : "true"}
             class:list={[
-              "absolute inset-x-4 top-3 transition-opacity duration-500 sm:inset-x-5",
+              "absolute inset-x-4 top-3 transition-opacity duration-500 motion-reduce:transition-none sm:inset-x-5",
               i === 0 ? "opacity-100" : "pointer-events-none opacity-0",
             ]}
           >
@@ -71,21 +103,27 @@ import { showcaseSlides } from "@/data/landing";
       }
     </div>
 
-    <!-- tabs -->
-    <div class="flex items-center justify-between gap-2 border-t border-white/10 bg-white/[0.02] px-3 py-2.5">
-      <div class="flex gap-1.5" role="tablist" aria-label="工作区预览">
+    <!-- controls -->
+    <div
+      class="flex items-center justify-between gap-2 border-t border-white/10 bg-white/[0.02] px-3 py-2"
+    >
+      <div class="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="选择预览视图">
         {
           showcaseSlides.map((s, i) => (
             <button
               type="button"
               role="tab"
+              id={`dc-sc-tab-${i}`}
               aria-selected={i === 0 ? "true" : "false"}
+              aria-controls={`dc-sc-panel-${i}`}
+              tabindex={i === 0 ? 0 : -1}
               data-dc-slide-btn={i}
+              data-label={s.label}
               class:list={[
-                "dc-slide-btn rounded-md px-2.5 py-1.5 font-mono text-[11px] transition cursor-pointer",
+                "dc-slide-btn inline-flex min-h-7 items-center rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer",
                 i === 0
-                  ? "bg-dc-red text-white"
-                  : "text-dc-fog-3 hover:bg-white/5 hover:text-white",
+                  ? "bg-dc-red text-white font-semibold ring-2 ring-white/80 underline decoration-white decoration-2 underline-offset-[3px]"
+                  : "text-dc-fog-2 hover:bg-white/5 hover:text-white",
               ]}
             >
               {s.label}
@@ -93,10 +131,40 @@ import { showcaseSlides } from "@/data/landing";
           ))
         }
       </div>
-      <span class="font-mono text-[10.5px] text-dc-fog-4"
-        ><span data-dc-slide-index>01</span> / {String(showcaseSlides.length).padStart(2, "0")}</span
-      >
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          data-dc-slide-pause
+          aria-label="暂停自动轮播"
+          class="inline-flex min-h-7 items-center gap-1 rounded-md px-2 py-1 font-mono text-[10.5px] text-dc-fog-2 transition-colors hover:bg-white/5 hover:text-white cursor-pointer"
+        >
+          <svg
+            data-dc-pause-icon
+            class="w-3 h-3"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"></path>
+          </svg>
+          <svg
+            data-dc-play-icon
+            class="hidden w-3 h-3"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M7 4.5v15l12-7.5z"></path>
+          </svg>
+          <span data-dc-pause-label>暂停</span>
+        </button>
+        <span class="font-mono text-[10.5px] text-dc-fog-4"
+          ><span data-dc-slide-index>01</span> / {totalLabel}</span
+        >
+      </div>
     </div>
+
+    <p class="sr-only" role="status" aria-live="polite" data-dc-slide-status></p>
   </div>
 </div>
 
@@ -104,62 +172,154 @@ import { showcaseSlides } from "@/data/landing";
   function initShowcase(root: HTMLElement) {
     if (root.dataset.dcInit === "1") return;
     root.dataset.dcInit = "1";
+
     const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-dc-slide]"));
     const captions = Array.from(root.querySelectorAll<HTMLElement>("[data-dc-slide-caption]"));
-    const buttons = Array.from(root.querySelectorAll<HTMLElement>("[data-dc-slide-btn]"));
+    const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-dc-slide-btn]"));
+    const pauseBtn = root.querySelector<HTMLButtonElement>("[data-dc-slide-pause]");
+    const pauseIcon = root.querySelector<HTMLElement>("[data-dc-pause-icon]");
+    const playIcon = root.querySelector<HTMLElement>("[data-dc-play-icon]");
+    const pauseLabel = root.querySelector<HTMLElement>("[data-dc-pause-label]");
+    const statusEl = root.querySelector<HTMLElement>("[data-dc-slide-status]");
     const indexEl = root.querySelector<HTMLElement>("[data-dc-slide-index]");
+    const tablist = buttons[0]?.closest<HTMLElement>('[role="tablist"]');
     if (slides.length < 2) return;
+
+    const labels = buttons.map((b) => b.dataset.label ?? b.textContent?.trim() ?? "");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const total = slides.length;
 
     let current = 0;
     let timer: number | undefined;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const show = (i: number) => {
-      current = (i + slides.length) % slides.length;
-      slides.forEach((el, idx) => {
-        el.classList.toggle("opacity-100", idx === current);
-        el.classList.toggle("opacity-0", idx !== current);
-      });
-      captions.forEach((el, idx) => {
-        el.classList.toggle("opacity-100", idx === current);
-        el.classList.toggle("opacity-0", idx !== current);
-        el.classList.toggle("pointer-events-none", idx !== current);
-        el.setAttribute("aria-hidden", String(idx !== current));
-      });
-      buttons.forEach((b, idx) => {
-        const active = idx === current;
-        b.setAttribute("aria-selected", String(active));
-        b.classList.toggle("bg-dc-red", active);
-        b.classList.toggle("text-white", active);
-        b.classList.toggle("text-dc-fog-3", !active);
-        b.classList.toggle("hover:bg-white/5", !active);
-        b.classList.toggle("hover:text-white", !active);
-      });
-      if (indexEl) indexEl.textContent = String(current + 1).padStart(2, "0");
-    };
+    let userPaused = reduced;
+    let hovered = false;
 
     const stop = () => {
       if (timer) window.clearInterval(timer);
       timer = undefined;
     };
+
+    const canPlay = () => !userPaused && !hovered && !document.hidden;
+
     const start = () => {
       stop();
+      if (!canPlay()) return;
+      timer = window.setInterval(() => show(current + 1, true), 5200);
+    };
+
+    const renderPause = () => {
+      if (!pauseBtn) return;
+      pauseBtn.hidden = reduced;
       if (reduced) return;
-      timer = window.setInterval(() => show(current + 1), 5200);
+      const paused = userPaused;
+      pauseBtn.setAttribute("aria-label", paused ? "播放自动轮播" : "暂停自动轮播");
+      if (pauseLabel) pauseLabel.textContent = paused ? "播放" : "暂停";
+      pauseIcon?.classList.toggle("hidden", paused);
+      playIcon?.classList.toggle("hidden", !paused);
+    };
+
+    const show = (i: number, announce: boolean) => {
+      current = (i + total) % total;
+      slides.forEach((el, idx) => {
+        const active = idx === current;
+        el.classList.toggle("opacity-100", active);
+        el.classList.toggle("opacity-0", !active);
+        el.setAttribute("aria-hidden", String(!active));
+        el.toggleAttribute("inert", !active);
+      });
+      captions.forEach((el, idx) => {
+        const active = idx === current;
+        el.classList.toggle("opacity-100", active);
+        el.classList.toggle("opacity-0", !active);
+        el.classList.toggle("pointer-events-none", !active);
+        el.setAttribute("aria-hidden", String(!active));
+      });
+      buttons.forEach((b, idx) => {
+        const active = idx === current;
+        b.setAttribute("aria-selected", String(active));
+        b.tabIndex = active ? 0 : -1;
+        b.classList.toggle("bg-dc-red", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("font-semibold", active);
+        b.classList.toggle("ring-2", active);
+        b.classList.toggle("ring-white/80", active);
+        b.classList.toggle("underline", active);
+        b.classList.toggle("decoration-white", active);
+        b.classList.toggle("decoration-2", active);
+        b.classList.toggle("underline-offset-[3px]", active);
+        b.classList.toggle("text-dc-fog-2", !active);
+        b.classList.toggle("hover:bg-white/5", !active);
+        b.classList.toggle("hover:text-white", !active);
+      });
+      if (indexEl) indexEl.textContent = String(current + 1).padStart(2, "0");
+      if (announce && statusEl) {
+        statusEl.textContent = `已显示第 ${current + 1} 张，共 ${total} 张：${labels[current]}`;
+      }
     };
 
     buttons.forEach((b, i) => {
       b.addEventListener("click", () => {
-        show(i);
+        show(i, true);
         start();
       });
     });
-    root.addEventListener("mouseenter", stop);
-    root.addEventListener("mouseleave", start);
-    root.addEventListener("focusin", stop);
-    root.addEventListener("focusout", start);
-    document.addEventListener("astro:before-swap", stop);
+
+    tablist?.addEventListener("keydown", (e) => {
+      const key = e.key;
+      let next = -1;
+      if (key === "ArrowRight") next = current + 1;
+      else if (key === "ArrowLeft") next = current - 1;
+      else if (key === "Home") next = 0;
+      else if (key === "End") next = total - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      show(next, true);
+      buttons[current]?.focus();
+      start();
+    });
+
+    pauseBtn?.addEventListener("click", () => {
+      userPaused = !userPaused;
+      renderPause();
+      if (userPaused) stop();
+      else start();
+    });
+
+    root.addEventListener("mouseenter", () => {
+      hovered = true;
+      stop();
+    });
+    root.addEventListener("mouseleave", () => {
+      hovered = false;
+      start();
+    });
+    root.addEventListener("focusin", () => {
+      hovered = true;
+      stop();
+    });
+    root.addEventListener("focusout", (e) => {
+      if (root.contains(e.relatedTarget as Node | null)) return;
+      hovered = false;
+      start();
+    });
+
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    renderPause();
     start();
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        stop();
+        document.removeEventListener("visibilitychange", onVisibility);
+      },
+      { once: true },
+    );
   }
 
   function initAll() {

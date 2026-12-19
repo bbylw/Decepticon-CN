@@ -8,8 +8,13 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
 ---
 
 <div class="relative" data-dc-terminal>
+  <p class="sr-only">
+    终端演示：运行 decepticon 后载入已批准的交战 op-7f3a，OPPLAN
+    依次推进侦察、初始访问与 C2 阶段，并把发现写入知识图谱。
+  </p>
   <div
     class="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a10]/95 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur"
+    aria-hidden="true"
   >
     <div
       class="flex items-center justify-between border-b border-white/10 bg-white/[0.02] px-4 py-3"
@@ -19,7 +24,7 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
         <span class="size-2.5 rounded-full bg-dc-amber/70"></span>
         <span class="size-2.5 rounded-full bg-dc-mint/70"></span>
       </div>
-      <span class="font-mono text-[11px] tracking-wider text-dc-fog-4">{title}</span>
+      <span class="font-mono text-[11px] tracking-wider text-dc-fog-3">{title}</span>
       <span
         class="rounded border border-dc-red/30 bg-dc-red/10 px-1.5 py-0.5 font-mono text-[10px] text-dc-red-2"
       >
@@ -41,11 +46,11 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
     </div>
 
     <div
-      class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 bg-white/[0.02] px-4 py-2.5 font-mono text-[10.5px] text-dc-fog-4"
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 bg-white/[0.02] px-4 py-2.5 font-mono text-[10.5px] text-dc-fog-3"
     >
-      <span><span class="text-dc-fog-4">AGENT</span> <span class="text-dc-fog-2">decepticon</span></span>
-      <span><span class="text-dc-fog-4">PROFILE</span> <span class="text-dc-fog-2">eco</span></span>
-      <span><span class="text-dc-fog-4">NET</span> <span class="text-dc-red-2">sandbox-net</span></span>
+      <span><span class="text-dc-fog-3">AGENT</span> <span class="text-dc-fog-2">decepticon</span></span>
+      <span><span class="text-dc-fog-3">PROFILE</span> <span class="text-dc-fog-2">eco</span></span>
+      <span><span class="text-dc-fog-3">NET</span> <span class="text-dc-red-2">sandbox-net</span></span>
       <span class="ml-auto inline-flex items-center gap-1.5">
         <span class="relative flex size-1.5">
           <span class="absolute inline-flex size-full animate-dc-ping rounded-full bg-dc-mint"
@@ -87,7 +92,7 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
 
   const toneClass: Record<Tone, string> = {
     cmd: "text-white",
-    dim: "text-dc-fog-4",
+    dim: "text-dc-fog-3",
     text: "text-dc-fog-2",
     ok: "text-dc-mint",
     warn: "text-dc-amber",
@@ -97,7 +102,7 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
 
   const suffixClass: Record<Tone, string> = {
     cmd: "text-dc-fog-3",
-    dim: "text-dc-fog-4",
+    dim: "text-dc-fog-3",
     text: "text-dc-red-2",
     ok: "border-dc-mint/40 bg-dc-mint/10 text-dc-mint",
     warn: "border-dc-amber/40 bg-dc-amber/10 text-dc-amber",
@@ -119,7 +124,7 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
   function initTerminal(root: HTMLElement) {
     if (root.dataset.dcInit === "1") return;
     root.dataset.dcInit = "1";
-    const out = root.querySelector("[data-dc-term-lines]") as HTMLElement | null;
+    const out = root.querySelector<HTMLElement>("[data-dc-term-lines]");
     if (!out) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -133,18 +138,39 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
     let lineIndex = 0;
     let typed = 0;
     let timer: number | undefined;
+    let pending: (() => void) | null = null;
     let visibleHtml = "";
 
     const cursor =
       '<span class="ml-0.5 inline-block h-[1.05em] w-[7px] translate-y-[2px] animate-dc-blink bg-dc-red"></span>';
 
+    // Pause while the tab is hidden; resume from where it stopped.
+    const later = (fn: () => void, ms: number) => {
+      pending = fn;
+      if (timer) window.clearTimeout(timer);
+      timer = undefined;
+      if (!document.hidden) timer = window.setTimeout(fn, ms);
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (timer) window.clearTimeout(timer);
+        timer = undefined;
+      } else if (pending) {
+        const fn = pending;
+        timer = window.setTimeout(fn, 60);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     const render = () => {
+      if (!out.isConnected) return;
       const current = lines[Math.min(lineIndex, lines.length - 1)];
       if (lineIndex >= lines.length) {
         out.innerHTML =
           visibleHtml +
           `<div class="flex items-baseline text-dc-fog-3"><span class="text-dc-red">›</span>${cursor}</div>`;
-        timer = window.setTimeout(() => {
+        later(() => {
           lineIndex = 0;
           typed = 0;
           visibleHtml = "";
@@ -164,17 +190,18 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
 
       if (isTyping && typed < current.text.length) {
         typed += 1;
-        timer = window.setTimeout(render, 40);
+        later(render, 40);
         return;
       }
       if (isTyping) {
-        timer = window.setTimeout(next, 260);
+        later(next, 260);
         return;
       }
-      timer = window.setTimeout(next, current.tone === "blank" ? 90 : 330);
+      later(next, current.tone === "blank" ? 90 : 330);
     };
 
     const next = () => {
+      if (!out.isConnected) return;
       const current = lines[lineIndex];
       visibleHtml += lineHtml(current);
       lineIndex += 1;
@@ -184,9 +211,16 @@ const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" 
 
     render();
 
-    document.addEventListener("astro:before-swap", () => {
-      if (timer) window.clearTimeout(timer);
-    });
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        if (timer) window.clearTimeout(timer);
+        timer = undefined;
+        pending = null;
+        document.removeEventListener("visibilitychange", onVisibility);
+      },
+      { once: true },
+    );
   }
 
   function initAll() {

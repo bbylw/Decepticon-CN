@@ -17,12 +17,7 @@ const links = [
   class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300"
 >
   <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-    <a
-      href="/"
-      data-astro-reload
-      class="group flex items-center gap-2.5"
-      aria-label="Decepticon 首页"
-    >
+    <a href="/" class="group flex items-center gap-2.5" aria-label="Decepticon 首页">
       <LogoMark class="w-8 h-8 transition-transform duration-300 group-hover:-rotate-6" />
       <span class="font-mono text-[15px] font-semibold tracking-[0.14em] text-white">
         DECEPTICON
@@ -34,7 +29,6 @@ const links = [
         links.map((l) => (
           <a
             href={l.href}
-            data-astro-reload
             class="rounded-lg px-3 py-2 text-sm text-dc-fog-2/85 transition hover:bg-white/5 hover:text-white"
           >
             {l.label}
@@ -55,34 +49,27 @@ const links = [
       </a>
       <a
         href="/getting-started"
-        data-astro-reload
         class="dc-btn-primary hidden items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold sm:inline-flex"
       >
         快速开始
       </a>
       <button
         type="button"
-        data-dc-menu-btn
+        popovertarget="dc-mobile-menu"
         class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dc-fog-2 transition hover:text-white lg:hidden cursor-pointer"
-        aria-label="打开菜单"
-        aria-expanded="false"
+        aria-label="打开导航菜单"
       >
-        <Icon name="menu" class="w-5 h-5" data-dc-icon-open />
-        <Icon name="close" class="hidden w-5 h-5" data-dc-icon-close />
+        <Icon name="menu" class="w-5 h-5" />
       </button>
     </div>
   </div>
 
-  <div
-    data-dc-mobile-menu
-    class="hidden border-t border-white/10 bg-dc-ink/95 px-5 pt-2 pb-5 backdrop-blur-xl lg:hidden"
-  >
+  <div id="dc-mobile-menu" popover aria-label="移动导航" class="dc-mobile-menu lg:hidden">
     <nav class="grid gap-1" aria-label="移动导航">
       {
         links.map((l) => (
           <a
             href={l.href}
-            data-astro-reload
             class="rounded-lg px-3 py-2.5 text-sm text-dc-fog-2 transition hover:bg-white/5 hover:text-white"
           >
             {l.label}
@@ -101,7 +88,6 @@ const links = [
       </a>
       <a
         href="/getting-started"
-        data-astro-reload
         class="dc-btn-primary inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold"
       >
         快速开始

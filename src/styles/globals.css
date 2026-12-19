@@ -304,15 +304,18 @@ body {
 	}
 }
 
-/* ---- Reduced motion ---- */
+/* ---- Reduced motion ----
+   Decorative motion is opted in under `prefers-reduced-motion: no-preference`
+   (see the landing animation rules below); color and opacity transitions stay
+   on everywhere. Only smooth scrolling and hover movement are disabled here. */
 @media (prefers-reduced-motion: reduce) {
-	*,
-	*::before,
-	*::after {
-		animation-duration: 0.01ms !important;
-		animation-iteration-count: 1 !important;
-		transition-duration: 0.01ms !important;
-		scroll-behavior: auto !important;
+	html {
+		scroll-behavior: auto;
+	}
+	.landing-root [class*="hover:-translate"],
+	.landing-root .group:hover [class*="group-hover:translate"],
+	.landing-root .group:hover [class*="group-hover:-rotate"] {
+		transform: none;
 	}
 }
 
@@ -885,7 +888,7 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 	--color-dc-fog: #f5f5f7;
 	--color-dc-fog-2: #c9c9d6;
 	--color-dc-fog-3: #8a8a9c;
-	--color-dc-fog-4: #64647a;
+	--color-dc-fog-4: #85859c;
 	--color-dc-red: #ff2a4d;
 	--color-dc-red-2: #ff5c78;
 	--color-dc-red-3: #e0143a;
@@ -893,10 +896,6 @@ body:not(:has([data-mobile-sidebar])) [data-menu-btn] {
 	--color-dc-mint: #4ade9c;
 	--color-dc-amber: #ffb347;
 	--color-dc-violet: #8b5cf6;
-	--animate-dc-marquee: dc-marquee 36s linear infinite;
-	--animate-dc-blink: dc-blink 1.05s step-end infinite;
-	--animate-dc-scan: dc-scan 5.5s linear infinite;
-	--animate-dc-ping: dc-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
 
 @keyframes dc-marquee {
@@ -1012,7 +1011,55 @@ html {
 		stroke-dashoffset: -16;
 	}
 }
-.dc-edge path,
-path.dc-edge {
-	animation: dc-dash 1.8s linear infinite;
+
+/* Decorative motion is opt-in: without a preference for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+	.animate-dc-marquee {
+		animation: dc-marquee 36s linear infinite;
+	}
+	.animate-dc-blink {
+		animation: dc-blink 1.05s step-end infinite;
+	}
+	.animate-dc-scan {
+		animation: dc-scan 5.5s linear infinite;
+	}
+	.animate-dc-ping {
+		animation: dc-ping 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+	}
+	.dc-edge path,
+	path.dc-edge {
+		animation: dc-dash 1.8s linear infinite;
+	}
+}
+
+/* Skip rendering work for off-screen landing sections until they approach
+   the viewport; the intrinsic size keeps the scrollbar stable. */
+.dc-cv {
+	content-visibility: auto;
+}
+
+/* Mobile navigation: a native popover anchored under the header. */
+.dc-mobile-menu {
+	position: fixed;
+	inset: 4rem 0 auto 0;
+	margin: 0;
+	width: 100%;
+	max-width: none;
+	max-height: calc(100dvh - 4rem);
+	overflow-y: auto;
+	border: 0;
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
+	background: #050508;
+	color: #f5f5f7;
+	padding: 0.5rem 1.25rem 1.25rem;
+	backdrop-filter: blur(16px);
+	-webkit-backdrop-filter: blur(16px);
+}
+.dc-mobile-menu::backdrop {
+	background: rgba(0, 0, 0, 0.45);
+}
+@media (min-width: 1024px) {
+	.dc-mobile-menu {
+		display: none;
+	}
 }

@@ -42,7 +42,7 @@ const unixHtml = renderLinesHtml(renderCommandLines(unixSteps));
 const winHtml = renderWinHtml(renderCommandLines(winSteps));
 ---
 
-<section id="quickstart" class="relative border-t border-white/10 py-20 sm:py-24 scroll-mt-16">
+<section id="quickstart" class="dc-cv relative border-t border-white/10 py-20 sm:py-24 scroll-mt-16" style="contain-intrinsic-size: auto 620px">
   <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-[radial-gradient(ellipse_at_top,rgba(255,42,77,0.10),transparent_65%)]">
   </div>
   <div class="mx-auto max-w-7xl px-5 sm:px-8">
@@ -67,23 +67,30 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
             <div
               class="flex gap-1 rounded-lg border border-white/10 bg-black/40 p-1"
               role="tablist"
-              aria-label="安装平台"
+              aria-label="选择安装平台"
+              data-dc-os-tablist
             >
               <button
                 type="button"
                 role="tab"
+                id="dc-os-tab-unix"
                 aria-selected="true"
+                aria-controls="dc-os-panel-unix"
+                tabindex="0"
                 data-dc-os-btn="unix"
-                class="dc-os-btn rounded-md bg-dc-red px-3 py-1.5 font-mono text-[11px] tracking-wide text-white transition cursor-pointer"
+                class="dc-os-btn inline-flex min-h-7 items-center rounded-md bg-dc-red px-3 py-1 font-mono text-[11px] font-semibold tracking-wide text-white ring-2 ring-white/80 underline decoration-white decoration-2 underline-offset-[3px] transition-colors cursor-pointer"
               >
                 macOS / Linux / WSL2
               </button>
               <button
                 type="button"
                 role="tab"
+                id="dc-os-tab-windows"
                 aria-selected="false"
+                aria-controls="dc-os-panel-windows"
+                tabindex="-1"
                 data-dc-os-btn="windows"
-                class="dc-os-btn rounded-md px-3 py-1.5 font-mono text-[11px] tracking-wide text-dc-fog-3 transition cursor-pointer hover:text-white"
+                class="dc-os-btn inline-flex min-h-7 items-center rounded-md px-3 py-1 font-mono text-[11px] tracking-wide text-dc-fog-2 transition-colors cursor-pointer hover:text-white"
               >
                 Windows · PowerShell
               </button>
@@ -93,13 +100,34 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
             </span>
           </div>
 
-          <div data-dc-os-panel="unix" data-code={unixSteps} class="min-w-0">
+          <div
+            data-dc-os-panel="unix"
+            data-code={unixSteps}
+            id="dc-os-panel-unix"
+            role="tabpanel"
+            aria-labelledby="dc-os-tab-unix"
+            class="min-w-0"
+          >
             <pre
+              role="region"
+              aria-label="安装命令：macOS / Linux / WSL2"
+              tabindex="0"
               class="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-[2] text-dc-fog sm:px-5 sm:py-5 sm:text-[13px]"
             ><code set:html={unixHtml} /></pre>
           </div>
-          <div data-dc-os-panel="windows" data-code={winSteps} class="min-w-0" hidden>
+          <div
+            data-dc-os-panel="windows"
+            data-code={winSteps}
+            id="dc-os-panel-windows"
+            role="tabpanel"
+            aria-labelledby="dc-os-tab-windows"
+            class="min-w-0"
+            hidden
+          >
             <pre
+              role="region"
+              aria-label="安装命令：Windows PowerShell"
+              tabindex="0"
               class="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-[2] text-dc-fog sm:px-5 sm:py-5 sm:text-[13px]"
             ><code set:html={winHtml} /></pre>
           </div>
@@ -108,7 +136,7 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm">
           <a
             href="/getting-started"
-            data-astro-reload
+           
             class="dc-link group inline-flex items-center gap-1.5 font-medium"
           >
             完整快速开始
@@ -119,7 +147,7 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
           </a>
           <a
             href="/getting-started/configuration"
-            data-astro-reload
+           
             class="inline-flex items-center gap-1.5 text-dc-fog-2 transition hover:text-white"
           >
             配置
@@ -127,7 +155,7 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
           </a>
           <a
             href="/cli-reference"
-            data-astro-reload
+           
             class="inline-flex items-center gap-1.5 text-dc-fog-2 transition hover:text-white"
           >
             CLI 参考
@@ -151,11 +179,14 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
           <video
             class="aspect-video w-full bg-black object-cover"
             src={CLI_DEMO_VIDEO}
-            poster="/brand/01-workspace.webp"
+            poster="/brand/01-workspace-800.webp"
+            width="1280"
+            height="720"
+            loading="lazy"
             controls
             playsinline
             preload="none"
-            aria-label="开源 Decepticon CLI 演示"
+            aria-label="开源 Decepticon CLI 演示视频"
           >
             你的浏览器不支持视频播放。
           </video>

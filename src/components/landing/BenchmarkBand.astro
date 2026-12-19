@@ -3,7 +3,11 @@ import { benchmarkLevels } from "@/data/landing";
 import Icon from "./Icon.astro";
 ---
 
-<section id="benchmark" class="relative border-t border-white/10 py-20 sm:py-24 scroll-mt-16">
+<section
+  id="benchmark"
+  class="dc-cv relative border-t border-white/10 py-20 sm:py-24 scroll-mt-16"
+  style="contain-intrinsic-size: auto 640px"
+>
   <div class="mx-auto max-w-7xl px-5 sm:px-8">
     <div
       class="dc-card relative grid overflow-hidden rounded-3xl lg:grid-cols-[1.05fr_0.95fr]"
@@ -50,7 +54,7 @@ import Icon from "./Icon.astro";
 
         <a
           href="/features/benchmark-evaluation"
-          data-astro-reload
+         
           class="dc-link group mt-6 inline-flex items-center gap-2 text-sm font-medium"
         >
           了解基准与评估方法

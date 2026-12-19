@@ -55,10 +55,12 @@ src/
 
 ## 部署
 
-构建产物是纯静态文件（`dist/`），可托管到任意静态站点服务。
+推送到 `main` 后由 GitHub Actions（`.github/workflows/deploy.yml`）自动构建并发布到 GitHub Pages，线上地址 https://decepticon.ndjp.net 。
 
-- Cloudflare Workers 静态资源：`pnpm deploy`（`wrangler.jsonc` 已配置 `assets.directory = "./dist"`，Worker 名称为 `decepticon-cn`）。
-- 其他平台：直接上传 `pnpm build` 生成的 `dist/`。
+- 仓库 Pages 设置：Source = GitHub Actions（`build_type: workflow`）
+- 自定义域：`public/CNAME` 写入 `decepticon.ndjp.net`；DNS 将 `decepticon.ndjp.net` 指向 GitHub Pages（CNAME `bbylw.github.io` 或 A 记录 `185.199.108.153 / .109.153 / .110.153 / .111.153`）
+- 站点 canonical URL：`astro.config.ts` 中的 `SITE`
+- 本地等价命令：`pnpm build` 生成 `dist/`，可部署到任意静态托管
 
 ## 免责声明
 

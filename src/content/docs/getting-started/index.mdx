@@ -1,0 +1,141 @@
+---
+title: 快速开始
+description: 在几分钟内安装 Decepticon 并运行第一次自主红队行动。
+sidebar:
+  order: 1
+  group:
+    label: 快速开始
+---
+
+## 前置条件
+
+你只需要两样东西：
+
+- [Docker](https://docs.docker.com/get-docker/)（含 Docker Compose v2）
+- 一个 LLM API Key（Anthropic、OpenAI 或任何 LiteLLM 兼容供应商）
+
+除此之外，所有组件都运行在容器里。
+
+## 安装
+
+<Tabs syncKey="os">
+  <TabItem label="macOS / Linux / WSL2">
+    ```bash
+    curl -fsSL https://decepticon.red/install | bash
+    ```
+
+    这条命令会拉取 Decepticon 镜像、搭建隔离网络架构并安装 `decepticon` CLI。
+  </TabItem>
+  <TabItem label="Windows（PowerShell）">
+    ```powershell
+    irm https://decepticon.red/install.ps1 | iex
+    ```
+  </TabItem>
+</Tabs>
+
+<Aside type="note" title="支持平台">
+  macOS（Apple Silicon + Intel）、Linux（amd64 + arm64）与 Windows（amd64 + arm64，原生 PowerShell 或 WSL2 Ubuntu / Kali）。
+</Aside>
+
+## 配置
+
+运行交互式安装向导：
+
+```bash
+decepticon onboard
+```
+
+向导会配置：
+
+- **LLM 供应商** — Anthropic、OpenAI 或其他 LiteLLM 后端
+- **API Key** — 你的供应商密钥
+- **模型画像** — `eco`、`max` 或 `test`（见 [多模型路由](/features/multi-model-routing)）
+
+也可以用 `decepticon onboard --reset` 从头重新配置。详细选项见 [配置](/getting-started/configuration)。
+
+## 启动
+
+```bash
+decepticon
+```
+
+这会启动所有默认服务（LiteLLM、PostgreSQL、Neo4j、Skillogy、LangGraph 与 Kali 沙箱）并打开交互式 CLI。你会看到实时流式界面，可以在其中创建交战并执行行动。专家工作负载（BloodHound CE、Sliver C2、REA/Ghidra）按需启动。
+
+## 试一试演示
+
+想先亲眼看到 Decepticon 如何工作？运行引导式演示：
+
+```bash
+decepticon demo
+```
+
+演示会启动 **Metasploitable 2** 作为目标，加载预置交战，并自动跑完整条杀伤链：
+
+<Steps>
+  <Step title="端口扫描">
+    侦察 Agent 扫描目标并识别开放服务。
+  </Step>
+  <Step title="漏洞利用">
+    利用 Agent 识别并利用 vsftpd 后门漏洞。
+  </Step>
+  <Step title="C2 植入">
+    在已失陷的目标上部署 Sliver C2 植入体。
+  </Step>
+  <Step title="凭据收集">
+    后渗透 Agent 通过 C2 会话收集凭据。
+  </Step>
+  <Step title="内部侦察">
+    以失陷主机为跳板测绘内网。
+  </Step>
+</Steps>
+
+除了 API Key 之外，不需要额外配置。
+
+## 在交互式 CLI 中
+
+输入 `/` 浏览命令，用上下键选择后回车；Tab 补全选中的命令。
+
+| 命令 | 用途 |
+| --- | --- |
+| `/help`、`/shortcuts` | 查看命令或键盘快捷键 |
+| `/model`、`/status` | 选择已配置的模型，或检查会话连接 |
+| `/plan` | 进入可选的 Plan 模式，再发送规划消息 |
+| `/mode red`、`/mode blue` | 回到 Red 模式，或选择 Blue 调查 |
+| `/new` | 在空闲时于同一交战与模式下开启新对话 |
+| `/sessions`、`/resume` | 浏览已保存的对话，或继续暂停的工作 |
+| `/version`、`/pwd` | 查看运行版本与工作区路径 |
+| `/quit`、`/exit` | 离开聊天；服务与服务器任务继续运行 |
+
+Enter 发送；Shift+Enter、Alt+Enter 或 Ctrl+J 换行；上下键在输入首尾行回溯历史；Ctrl+R 搜索历史。Esc 先关闭聚焦的 UI，再暂停活动任务；`/resume` 可继续。
+
+<Aside type="caution">
+  新增的斜杠命令与快捷键描述的是当前 `main` 分支，其中包含尚未发布的改动。源码合入并不会自动更新已安装的镜像。
+</Aside>
+
+## 在 Claude Code 或 Codex 中使用
+
+启动 Decepticon 之后，在你的编码代理中注册它的 MCP 服务：
+
+```bash
+claude mcp add --scope user decepticon -- decepticon mcp serve
+codex mcp add decepticon -- decepticon mcp serve
+```
+
+然后运行 `decepticon skill install`，把操作员指南安装到这两个编码代理中。
+
+## 下一步
+
+<CardGrid>
+  <Card title="配置" icon="ph:sliders-horizontal">
+    API Key、模型画像与环境设置的深入说明。见 [配置](/getting-started/configuration)。
+  </Card>
+  <Card title="作为库使用" icon="ph:puzzle-piece">
+    从 PyPI 安装 SDK，用工厂函数与插件扩展 Agent。见 [库与 SDK](/getting-started/library-usage)。
+  </Card>
+  <Card title="CLI 参考" icon="ph:terminal-window">
+    了解所有启动器命令、选项与快捷键。见 [CLI 参考](/cli-reference)。
+  </Card>
+  <Card title="架构" icon="ph:graph">
+    理解隔离网络架构与动态工作负载。见 [基础设施](/architecture)。
+  </Card>
+</CardGrid>

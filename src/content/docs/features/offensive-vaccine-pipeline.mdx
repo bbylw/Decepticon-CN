@@ -1,0 +1,106 @@
+---
+title: 攻击性疫苗管线
+description: 五阶段漏洞研究管线（Scanner → Detector → Verifier → Patcher → Exploiter），以及规划中的防御闭环。
+sidebar:
+  order: 8
+---
+
+<Aside type="note" title="已交付与规划中的部分">
+  下面描述的**五阶段 Vulnresearch 管线**今天已经发布，由 `Vulnresearch` 编排器及其五个子智能体驱动。闭环中**负责防御的那一半**（“Defender” 智能体、自动化缓解后端、再攻击验证）是**规划中的产品方向**——当前代码库中尚未实现。它不会插队 [路线图](/introduction/roadmap)：Decepticon 与 AutoBot 系统是优先级 5，排在 Rust 移植、Quantum Agent 运行时、桌面应用与移动应用之后。旧的 Defender 图和 Docker 防御后端已被移除，未来实现将围绕 OPPLAN 中间件重建。
+</Aside>
+
+**攻击性疫苗（Offensive Vaccine）** 是赋予 Decepticon 名字与使命的循环：每一次进攻动作都变成防御工件。本页记录今天已发布的五阶段 Vulnresearch 管线，以及最终将闭合这个循环的规划中防御侧组件。
+
+## 循环
+
+```text
+attack → detection rule → verification → exploit PoC → patch
+   ↑                                                       │
+   └───────────────────────────────────────────────────────┘
+                     regression coverage
+```
+
+每个阶段由一名专家智能体负责。它们合在一起，实现了业界所称的“紫队（purple teaming）”的完全自动化。
+
+## 五个阶段
+
+**1. Scanner — 发现攻击面**
+
+对目标进行自动化漏洞扫描。产出：候选发现（CVE 匹配、配置问题、暴露面）。
+
+**2. Detector — 编写检测规则**
+
+为候选漏洞生成检测信号——Sigma 规则、YARA 规则、IDS 签名或基于遥测的启发式。防御方在能检测之前，需要先知道该*看什么*。
+
+**3. Verifier — 证明它是真的**
+
+双方法门：通过至少两种独立的验证技术确认漏洞。在开始利用工作之前消除误报。
+
+**4. Patcher — 提出并验证修复**
+
+生成最小补丁——代码修改、配置修改或补偿性控制——在不破坏应用的前提下关闭漏洞，并通过 `patch_verify` 证明修复有效。在 PoC 之前打补丁，正是攻击性疫苗的“倒置”：防御方的 diff 才是被测对象。
+
+**5. Exploiter — 尝试攻破补丁**
+
+编写针对已打补丁候选的可复现 PoC。如果 PoC 在补丁代码上成功，说明补丁不完整，循环继续；如果 PoC 失败，则补丁成为修复有效的加固证据。
+
+## Vulnresearch 编排器
+
+这五个智能体不是按固定顺序运行的——它们由第六个智能体 **Vulnresearch** 编排，后者根据发现决定顺序。如果 Scanner 产出高置信度候选，Vulnresearch 可以直接跳到 Verifier；如果 Verifier 拒绝了某个候选，循环就会终止，不会浪费 Patcher 或 Exploiter 的资源。
+
+| 智能体 | 输入 | 输出 |
+| --- | --- | --- |
+| **Scanner** | 目标范围 | 候选发现列表 |
+| **Detector** | 候选发现 | 检测规则（Sigma / YARA / 启发式） |
+| **Verifier** | 候选 + 检测规则 | “已确认 / 已否定”，附两种方法的证据 |
+| **Patcher** | 已验证候选 | 补丁（代码或配置）+ `patch_verify` 证明修复闭合了缺陷 |
+| **Exploiter** | 已打补丁的候选 | 针对补丁的可复现 PoC——补丁有效则*失败*，补丁不完整则*成功*（循环迭代） |
+
+## 规划中的防御组件
+
+<Aside type="note">
+  该组件在当前代码库中尚未实现——旧的 Defender 图和 Docker 防御后端已被移除，未来的替代品将围绕 OPPLAN 中间件与专门的疫苗概念重建。今天，Vulnresearch 管线的产物（检测规则、PoC、补丁）会持久化到工作区与知识图谱，由人类操作员手工交给蓝队。
+</Aside>
+
+规划中的防御闭环组件*不*属于五阶段管线——它打算作为一个并行智能体，消费这些产物并产出**防御简报（Defense Brief）**：演习复盘时交给蓝队的文档。
+
+防御简报计划包含：
+
+- 所用技术（MITRE ATT&CK ID）
+- Detector 产出的检测规则
+- Exploiter 产出的 PoC
+- Patcher 推荐的补丁
+- 验证状态（补丁是否破坏了 PoC？）
+- 与蓝队现有检测覆盖的映射（空白点）
+
+这份工件最终将把一次进攻性交战转化为防御能力的提升。在该组件落地之前，操作员从工作区输出手工整理这份简报。
+
+## 为什么双方法验证很重要
+
+单一验证方法可能被欺骗——网络扫描可能匹配到 banner，但存在漏洞的代码其实不可达；PoC 也可能在对蜜罐成功。因此 Verifier 要求**两种独立方法**，例如：
+
+- 静态证据（版本 banner）+ 动态证据（PoC 载荷响应）
+- 网络侧检测（IDS 触发）+ 主机侧检测（进程工件）
+- 源码分析 + 运行时插桩
+
+没有通过双方法门的发现，Decepticon 拒绝将其升级到 Patcher / Exploiter 阶段。这大幅减少了交战记录中的无效计算与误报。
+
+## 知识图谱集成
+
+管线产出的每个工件都进入 **Neo4j 攻击图谱**：
+
+- 发现变成 `Vulnerability` 节点
+- 检测规则变成带 `DETECTS` 边的 `DefenseAction` 节点
+- 补丁变成带 `MITIGATES` 边的 `DefenseAction` 节点
+- 验证结果变成溯源边
+
+图谱可在交战中途查询，也可作为交战交付物导出。
+
+<CardGrid>
+  <Card title="知识图谱" icon="ph:graph">
+    发现、检测与补丁如何进入 Neo4j 攻击图谱。
+  </Card>
+  <Card title="技能系统" icon="ph:books">
+    管线的每个阶段都有专门的技能集：`skills/scanner/`、`skills/detector/` 等。
+  </Card>
+</CardGrid>

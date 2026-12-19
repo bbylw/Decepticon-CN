@@ -1,0 +1,115 @@
+---
+title: 自主执行
+description: Decepticon 如何以每个目标全新上下文的方式编排多阶段杀伤链。
+sidebar:
+  order: 3
+---
+
+## 杀伤链编排
+
+OPPLAN 生成之后，Decepticon 的编排器接手。它自主遍历各个目标，执行完整的杀伤链——侦察、利用、提权、横向移动与持久化。
+
+这不是线性脚本。编排器根据每个 Agent 的发现实时调整。
+
+## 执行循环
+
+<Steps>
+  <Step title="选择下一个目标">
+    编排器从 OPPLAN 中挑选下一个待处理目标，解析依赖，并按杀伤链阶段确定优先级。
+  </Step>
+  <Step title="构建上下文">
+    用目标详情、RoE 护栏、可用技能，以及此前已完成目标的相关发现构造提示词。
+  </Step>
+  <Step title="派生全新 Agent">
+    生成一个拥有干净上下文窗口的**新 Agent 实例**。不带此前目标的累积噪音——每次都是全新推理。
+  </Step>
+  <Step title="执行">
+    Agent 在 Kali 沙箱内使用可用工具与技能执行目标。所有命令运行在持久 tmux 会话中，带交互式提示符检测。
+  </Step>
+  <Step title="解析结果">
+    编排器解析 Agent 的 `PASSED` / `BLOCKED` 信号，更新目标状态，并把发现追加到磁盘。
+  </Step>
+  <Step title="迭代">
+    进入下一个目标。已完成目标的发现会为后续 Agent 提供信息，从而实现多阶段攻击链。
+  </Step>
+</Steps>
+
+## 每个目标全新上下文
+
+<Aside type="note" title="关键设计决策">
+  每个 Agent 针对每个目标都在干净的上下文窗口中启动——防止长周期交战中的上下文退化。
+</Aside>
+
+为什么这很重要：
+
+- **没有累积噪音** — 随着交战推进，Agent 的推理质量不会下降。
+- **干净状态** — 每个目标都能获得全部注意力，不受前序阶段无关上下文干扰。
+- **持久化发现** — 结果保存到磁盘，而不是 Agent 记忆里。编排器只把相关的前序发现注入新 Agent 的上下文。
+
+## 交互式 Shell 会话
+
+真正的进攻安全工具是交互式的——`sliver-client`、`msfconsole`、`evil-winrm`、`sqlmap`、`impacket-psexec`。它们不是接受一条命令就退出，而是把你带到一个提示符前，期待一场对话。
+
+大多数 AI Agent 处理不了这一点：它们通过 `subprocess.run()` 打一发命令就完事。
+
+Decepticon 让每条命令都在**持久 tmux 会话**中运行，并自动检测提示符：
+
+- 当工具出现交互式提示符（`sliver >`、`msf6 >`、`PS C:\>`）时，Agent 检测到它并发送后续命令。
+- **并行命名会话** — 多个工具会话同时运行。
+- **控制信号** — 支持 `C-c`、`C-z` 来管理交互式进程。
+- **卡死检测** — 识别命令挂起并采取纠正措施。
+
+Agent 是真正在*操作*工具——就像人类操作员一样。
+
+## 后台命令与自动通知
+
+有些命令要跑几分钟——`nmap -p- -A`、完整的 Burp 扫描、长时间的 fuzzer。让 LLM 在提示符前阻塞十分钟是浪费算力与轮次。Agent 会把它们丢到后台，然后继续做别的事：
+
+```python
+bash(
+  command="nmap -p- -A target.lan -oN scan.txt",
+  run_in_background=True,
+  session="scan-1",
+)
+# → { "status": "started", "session": "scan-1" }
+```
+
+扫描运行期间，Agent 继续前进——侦察其他攻击面、规划下一个目标、查询知识图谱。扫描完成后，`SandboxNotificationMiddleware` **自动捕获输出并在下一轮推理时注入**：
+
+```text
+第 N 轮:   bash(..., run_in_background=True)  → 返回 "started"
+第 N+1 轮: 做其他工作
+第 N+2 轮: 进入时，Agent 看到：
+           <system-reminder>
+           后台命令（会话 scan-1）已完成（退出码 0）。
+           输出（2.4K）：
+           Nmap scan report for target.lan ...
+           </system-reminder>
+```
+
+不需要 `bash_output()` 轮询，也没有“好了没？”的空转轮次。Agent 不必记住命令存在——完成会自动送达。这也正是 [动态基础设施](/features/dynamic-infrastructure) 工作负载状态通知所使用的模式。
+
+### 输出分级
+
+长时间运行的命令往往产出大量内容。沙箱对输出分级，让 Agent 的上下文窗口保持可用：
+
+| 输出量 | 处理方式 |
+| --- | --- |
+| **≤ 15 KB** | 直接内联在通知 / 工具结果中 |
+| **15 KB – 100 KB** | 写入 `/workspace/.scratch/`，内联路径与摘要，Agent 需要时再读取 |
+| **> 5 MB** | 终止失控会话，并告知 Agent 收窄命令范围或增加输出过滤 |
+
+结合 ANSI 清理与重复行压缩，即使长达一整天的交战，token 消耗也可预测。
+
+## RoE 强制执行
+
+每一轮迭代中，编排器都会验证下一步动作是否在交战规则之内。如果某个目标会违反 RoE 中定义的范围、时间或技术边界，它会被自动阻止。
+
+<CardGrid>
+  <Card title="技能系统" icon="ph:books">
+    渐进披露的技能系统如何为 Agent 装备 ATT&CK 映射的能力。
+  </Card>
+  <Card title="动态基础设施" icon="ph:cloud-arrow-up">
+    编排器如何在运行中按需拉起 C2、AD 与逆向工具链。
+  </Card>
+</CardGrid>

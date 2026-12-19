@@ -1,0 +1,192 @@
+---
+title: CLI 参考
+description: Decepticon CLI 全部命令与选项的完整参考。
+sidebar:
+  order: 1
+---
+
+## 概览
+
+Decepticon 是 **CLI 优先**的。安全工作属于终端——不需要浏览器标签页，不需要仪表盘，也不需要切换上下文。界面是用 [Ink](https://github.com/vadimdemedes/ink) 构建的实时流式 CLI，让你看到 Agent 所看到的，并且是实时呈现。
+
+CLI 以单个 Go 启动器（`decepticon`）交付，它编排底层 Docker 栈并打开 React/Ink 交互式界面。
+
+## 顶层命令
+
+### `decepticon`
+
+启动所有服务并打开交互式 CLI。
+
+```bash
+decepticon
+```
+
+启动完整栈——Agent API 服务器、LiteLLM 代理、Kali 沙箱、PostgreSQL、Neo4j、可选的 Sliver C2——并打开流式 CLI。这是创建和运行交战的主要入口。
+
+### `decepticon onboard`
+
+运行交互式安装向导。
+
+```bash
+decepticon onboard
+decepticon onboard --reset    # 从头重新配置
+```
+
+配置：
+
+- LLM 供应商与 API Key（Anthropic、OpenAI、Google、MiniMax、通过 Claude 订阅的 Anthropic OAuth）
+- 认证优先级顺序
+- 模型画像（`eco`、`max`、`test`）
+- LangSmith 追踪开关与密钥
+
+向导会写入 `.env` 并持久化供应商顺序。使用 `--reset` 丢弃现有配置。
+
+### `decepticon demo`
+
+运行引导式演示。
+
+```bash
+decepticon demo
+```
+
+启动 Metasploitable 2 作为目标，加载预置交战（RoE、ConOps、OPPLAN），并自主执行完整杀伤链——端口扫描、vsftpd 利用、Sliver C2 植入体部署、凭据收集、内部侦察。
+
+<Aside type="note">
+  演示是看到 Decepticon 实战的最快方式。除了 API Key 之外不需要额外配置。
+</Aside>
+
+### `decepticon status`
+
+显示服务状态。
+
+```bash
+decepticon status
+```
+
+列出栈中每个 Docker 服务的当前状态——运行中、已停止、重启中——以及暴露端口。用于在启动 CLI 前确认栈已干净拉起。
+
+### `decepticon logs [service]`
+
+跟踪服务日志。
+
+```bash
+decepticon logs                  # 跟踪所有服务
+decepticon logs langgraph        # 仅跟踪 LangGraph 平台
+decepticon logs litellm          # 跟踪 LLM 代理
+decepticon logs sandbox          # 跟踪 Kali 沙箱
+decepticon logs postgres         # 跟踪数据库
+decepticon logs neo4j            # 跟踪知识图谱
+decepticon logs web              # 跟踪 Next.js 仪表盘
+```
+
+以 `docker compose logs -f` 风格流式输出日志。最常用的调试入口——Decepticon 行为异常时，先看这里。
+
+### `decepticon kg-health`
+
+诊断知识图谱。
+
+```bash
+decepticon kg-health
+```
+
+运行 Neo4j 连通性与 schema 检查。报告孤儿节点、缺失关系与约束违规。适合在长周期交战之后、导出交付物之前运行。
+
+### `decepticon stop`
+
+停止所有服务。
+
+```bash
+decepticon stop
+```
+
+优雅停止所有 Docker 容器——Agent API、LiteLLM 代理、沙箱、C2 服务器、数据库、知识图谱与 Web 仪表盘。
+
+### `decepticon update`
+
+检查并应用更新。
+
+```bash
+decepticon update
+```
+
+检查 GHCR 上是否有更新的预构建镜像，并更新本地安装。启动器本身通过安装脚本单独更新。
+
+### `decepticon remove`
+
+卸载 Decepticon。
+
+```bash
+decepticon remove
+```
+
+拆掉所有容器、删除镜像并删除交战工作区。请谨慎使用——除非事先显式导出，交战数据会被清除。
+
+### `decepticon --version`
+
+显示启动器版本。
+
+```bash
+decepticon --version
+```
+
+## C2 Profiles
+
+通过 Docker Compose profile 启用 C2 框架。默认安装启用 `c2-sliver`。
+
+```bash
+# 使用 Sliver C2 启动（默认）
+COMPOSE_PROFILES=c2-sliver decepticon
+
+# 使用 Sliver C2 加演示目标栈启动
+COMPOSE_PROFILES=c2-sliver,demo decepticon
+```
+
+## CLI 快捷键
+
+交互式 CLI 暴露以下按键快捷方式：
+
+| 按键 | 动作 |
+| --- | --- |
+| `Ctrl+O` | 切换 提示符 ↔ 转录 视图 |
+| `Ctrl+G` | 循环切换图谱侧栏（概览 / 节点 / 流程） |
+| `Ctrl+B` | 切换侧栏可见性 |
+| `Ctrl+C` | 取消当前动作 / 在顶层时退出 |
+| `Esc` | 退出转录视图 |
+
+## 斜杠命令
+
+在 CLI 提示符内可以调用：
+
+| 命令 | 动作 |
+| --- | --- |
+| `/help` | 显示内联帮助 |
+| `/clear` | 清空当前对话 |
+| `/resume [msg]` | 恢复上一次交战；可附加可选消息 |
+| `/quit` | 退出 CLI（服务继续运行；用 `decepticon stop` 停止它们） |
+
+<Aside type="tip" title="当前 main 分支新增的命令">
+  输入 `/` 浏览命令、上下选择、回车确认、Tab 补全。当前 `main` 还包含 `/help`、`/shortcuts`、`/model`、`/status`、`/plan`、`/mode red`、`/mode blue`、`/new`、`/sessions`、`/resume`、`/version`、`/about`、`/pwd`、`/cwd`、`/quit`、`/exit`、`/queue` 等命令。源码合入不会更新已安装的镜像。完整列表见仓库的 `docs/cli-reference.md`。
+</Aside>
+
+## 开发者命令
+
+面向修改 Decepticon 本身的贡献者：
+
+```bash
+make dev          # 构建并热重载启动（docker compose watch）
+make cli          # 打开交互式 CLI（另开一个终端）
+make start        # 后台启动（类生产，无热重载）
+make stop         # 停止所有服务
+make test         # 在容器内运行 pytest
+make lint         # 本地 lint + 类型检查（需要 uv sync --dev）
+make help         # 显示全部 Makefile 目标
+```
+
+<CardGrid>
+  <Card title="开发者环境" icon="ph:code">
+    贡献者完整开发环境搭建指南。
+  </Card>
+  <Card title="配置" icon="ph:sliders-horizontal">
+    环境变量、模型画像与资源建议。
+  </Card>
+</CardGrid>

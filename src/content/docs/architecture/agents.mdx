@@ -1,0 +1,167 @@
+---
+title: 智能体
+description: 按交战阶段组织的 16 个专家智能体，各自拥有专用工具、技能与干净的上下文窗口。
+sidebar:
+  order: 2
+---
+
+## 智能体架构
+
+Decepticon 通过 **16 个专家智能体**运作，每个都有自己的工具、技能与干净的上下文窗口。智能体按目标全新派生——没有累积噪音，长周期交战中也不会出现推理退化。
+
+这些智能体不是一张扁平名单。它们按所服务的交战阶段组织，由 **Decepticon 编排器**通过 OPPLAN 路由。
+
+## 编排层
+
+<CardGrid>
+  <Card title="Decepticon（编排器）" icon="ph:tree-structure">
+    红队总协调者。持有 OPPLAN，排序目标、解析依赖，并通过 SubAgent 中间件派发专家（`recon`、`exploit`、`postexploit`、`analyst`、`reverser`、`contract_auditor`、`cloud_hunter`、`ad_operator`）。运行在最高能力模型层级。
+  </Card>
+  <Card title="Vulnresearch（编排器）" icon="ph:flask">
+    漏洞研究编排器——运行五阶段管线（`scanner → detector → verifier → patcher → exploiter`），阶段之间只通过知识图谱传递状态。
+  </Card>
+  <Card title="Soundwave（规划器）" icon="ph:clipboard-text">
+    交战规划器。独立图（不是 Decepticon 的子智能体）。访谈操作员并生成完整交战材料——RoE、ConOps、冲突消解计划、OPPLAN 与威胁画像。没有 bash 权限；只产出文档。
+  </Card>
+</CardGrid>
+
+## 侦察阶段
+
+<CardGrid>
+  <Card title="Recon" icon="ph:binoculars">
+    主动与被动侦察——端口扫描、服务枚举、OSINT、子域发现、证书透明度挖掘。在 Kali 沙箱内运作。
+  </Card>
+</CardGrid>
+
+## 漏洞研究管线
+
+**Vulnresearch** 编排器的子智能体。状态经知识图谱在阶段间流动；每个阶段都在全新上下文中运行。
+
+<CardGrid>
+  <Card title="Scanner" icon="ph:magnifying-glass-plus">
+    阶段 1——广谱扫描。并行遍历大型代码库，输出带启发式可疑度评分的 CANDIDATE 节点。便宜、快速、不做漏洞推理。
+  </Card>
+  <Card title="Detector" icon="ph:bug">
+    阶段 2——漏洞检测器。阅读每个 CANDIDATE 附近的源码，把真实缺陷提升为 VULNERABILITY + HYPOTHESIS 节点，或作为误报拒绝。只读（无 bash）。
+  </Card>
+  <Card title="Verifier" icon="ph:shield-check">
+    阶段 3——双方法验证门。在下游工作开始之前，通过至少两个独立证据渠道确认候选发现。
+  </Card>
+  <Card title="Exploiter" icon="ph:bomb">
+    阶段 4——可复现 PoC 作者。为已验证漏洞产出可用的概念验证利用，并附可靠性说明。
+  </Card>
+  <Card title="Patcher" icon="ph:bandaids">
+    阶段 5——补丁生成器。产出能关闭漏洞且不破坏应用的代码或配置修改，外加回归测试。
+  </Card>
+</CardGrid>
+
+## 利用与后渗透
+
+<CardGrid>
+  <Card title="Exploit" icon="ph:crosshair-simple">
+    初始访问与利用战术。Web / AD 攻击（SQLi、SSTI、Kerberoasting、ADCS 滥用、凭据攻击）。
+  </Card>
+  <Card title="Post-Exploit" icon="ph:stairs">
+    提权、横向移动、凭据收集、持久化——初始访问建立后通常通过 Sliver C2 会话执行。
+  </Card>
+</CardGrid>
+
+## 领域专家
+
+<CardGrid>
+  <Card title="AD Operator" icon="ph:identification-badge">
+    Active Directory 专家。Kerberoasting、AS-REP roasting、ADCS ESC1–ESC15、DCSync、票据伪造、ACL 滥用、GPO 操纵、BloodHound 路径分析。
+  </Card>
+  <Card title="Cloud Hunter" icon="ph:cloud">
+    云基础设施专家。IAM 提权、S3 / Azure 存储暴露、Kubernetes RBAC 逃逸、跨 AWS / Azure / GCP 的元数据服务滥用。
+  </Card>
+  <Card title="Contract Auditor" icon="ph:file-code">
+    Solidity / EVM 智能合约审计员。重入、预言机操纵、闪电贷滥用、访问控制缺陷；Slither 静态分析 + Foundry PoC 框架。
+  </Card>
+  <Card title="Reverser" icon="ph:cpu">
+    二进制逆向工程专家。ELF / PE / Mach-O 分析、加壳检测、字符串与符号提取、ROP gadget 清单、Ghidra / radare2 脚本。
+  </Card>
+</CardGrid>
+
+## 分析与报告
+
+<CardGrid>
+  <Card title="Analyst" icon="ph:chart-line-up">
+    漏洞研究与报告专家。交叉关联发现、查询知识图谱、撰写交战叙述——源码审查、静态分析（semgrep / bandit / gitleaks）、依赖 CVE 扫描，以及多跳利用链构造。
+  </Card>
+</CardGrid>
+
+## 每个目标全新上下文
+
+每个 Agent 针对每个目标都在**全新上下文窗口**中启动：
+
+```text
+目标 1（侦察）   → 新 Recon 实例        → 发现写入磁盘 + 图谱
+目标 2（利用）   → 新 Exploit 实例      → 显式读取目标 1 的发现
+目标 3（后渗透） → 新 Post-Exploit 实例 → 显式读取目标 1+2 的发现
+```
+
+- **无累积噪音** — 在一个 100 目标的交战里，上下文不会退化。
+- **有目标的上下文** — 每个 Agent 只接收与其目标相关的发现。
+- **持久状态** — 发现存在于磁盘和 Neo4j，而不是 Agent 记忆里。
+
+## 智能体中间件栈
+
+每个 Agent 都运行在一组提供横切关注点的中间件栈上。具体栈取决于 Agent 的角色：
+
+| Agent 角色 | 中间件栈 |
+| --- | --- |
+| **Decepticon（编排器）** | EngagementContext → Skills → Filesystem → SubAgent → OPPLAN → ModelFallback → Summarization → PromptCaching → PatchToolCalls |
+| **Vulnresearch（编排器）** | Skills → Filesystem → SubAgent → OPPLAN → ModelFallback → Summarization → PromptCaching → PatchToolCalls |
+| **Soundwave（规划器）** | EngagementContext → Skills → Filesystem → ModelFallback → Summarization → PromptCaching → PatchToolCalls |
+| **专家（Recon、Exploit……）** | Skills → Filesystem → ModelFallback → Summarization → PromptCaching → PatchToolCalls |
+
+### 每个层做什么
+
+- **EngagementContext** — 把交战元数据（slug、目标、RoE 摘要）注入系统提示词，让护栏被持续评估。
+- **Skills** — 按与活跃威胁画像的 ATT&CK 交集过滤的渐进披露技能加载。Frontmatter 在启动时加载（约 100 token/技能）；完整正文按需通过 `read_file` 获取。
+- **Filesystem** — `FilesystemMiddlewareNoExecute` — 针对交战工作区提供 `read_file`、`write_file`、`edit_file`、`ls`、`glob`、`grep`。执行被刻意禁用；专家改用专用 `bash` 工具。
+- **SubAgent** — 为编排器（Decepticon、Vulnresearch）提供 `task()` 工具，把工作派发给专家。
+- **OPPLAN** — 五个 CRUD 工具（`add_objective`、`get_objective`、`list_objectives`、`update_objective`、`objective_expand`），并在每次 LLM 调用时动态注入目标状态。
+- **OpsControl** — 把工作负载生命周期状态迁移（`starting → running → exited`）自动注入 Agent 下一轮，因此编排器调用 `ops_start(...)` 后永远不需要轮询。见 [动态基础设施](/features/dynamic-infrastructure)。
+- **SandboxNotifications** — 当以 `run_in_background=true` 启动的 `bash` 命令结束时，捕获的输出会在下一推理轮自动取回并注入。Agent 不需要记得调用 `bash_output()`。
+- **ModelFallback** — 模型被限流或宕机时的供应商故障转移。沿根据用户凭证清单构建的回退链行走。
+- **Summarization** — 面向长周期专家的对话窗口压缩。
+- **PromptCaching** — `AnthropicPromptCachingMiddleware` — 放置提示缓存边界标记；在非 Anthropic 供应商上静默空操作。
+- **PatchToolCalls** — 为跨供应商兼容性（Anthropic、OpenAI、Google、MiniMax……）清洗并归一化工具调用形状。
+
+## 智能体与工具的交互
+
+智能体通过 Kali 沙箱内的持久 tmux 会话与进攻工具交互：
+
+```text
+Agent → Docker Socket → Kali Sandbox → tmux 会话 → 工具（sliver-client、msfconsole、evil-winrm……）
+                                              ↓
+                                        提示符检测
+                                              ↓
+                                        后续命令
+```
+
+当工具出现交互式提示符（`sliver >`、`msf6 >`、`PS C:\>`）时，Agent 会：
+
+1. 检测提示符模式。
+2. 解读工具输出。
+3. 发送合适的后续命令。
+4. 在需要时处理控制信号（`C-c`、`C-z`）。
+
+输出分级：
+
+- **内联（≤15K）** — 直接返回给 Agent。
+- **卸载（15K–100K）** — 写入 `/workspace/.scratch/` 并以路径引用。
+- **看门狗（>5M）** — 终止会话并要求 Agent 收窄命令。
+
+真实操作员就是这样工作的。Decepticon 的专家也一样。
+
+<CardGrid>
+  <Card title="OPPLAN 系统" icon="ph:list-checks">
+    编排器派发给这些智能体的结构化计划。
+  </Card>
+  <Card title="基础设施" icon="ph:graph">
+    这些智能体运作其中的隔离网络架构。
+  </Card>
+</CardGrid>

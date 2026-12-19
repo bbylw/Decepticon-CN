@@ -1,0 +1,103 @@
+---
+title: 红队交战生命周期
+description: Get In、Stay In、Act —— 三阶段生命周期，以及 Decepticon 如何自主执行每个阶段。
+sidebar:
+  order: 1
+  group:
+    label: 核心概念
+---
+
+红队交战不是“多走了几步的漏洞扫描”。它是一场针对真实威胁画像的结构化战役，分三个阶段执行，由正式文档（RoE、ConOps、OPPLAN）约束，并对照八个经典交战目标来裁决。
+
+## 三个阶段
+
+**1. Get In（进入）**
+
+在不惊动蓝队的前提下建立初始访问。脚印就是代价——越小越好。Decepticon 通过 **Recon** 与 **Exploit** 智能体执行 Get In，由 OPPLAN 中的 `INITIAL_ACCESS` 目标驱动。
+
+**2. Stay In（驻留）**
+
+持久化与命令控制。目标是可存活——能挺过重启、防御方响应与 EDR 扫描的 beacon。Decepticon 在这里建立 Sliver C2 会话与分层回连。
+
+**3. Act（行动）**
+
+达成交战目标——提权、横向移动、凭据访问、数据发现、外泄、行动影响。Decepticon 的 **Post-Exploit** 智能体执行 Act 目标，并用 MITRE ATT&CK ID 为 OPPLAN 目标打标。
+
+## C2 分层
+
+在 Stay In 阶段，命令控制被组织成若干层级。每个层级都在响应速度与检测风险之间取平衡。
+
+| 层级 | 回连节奏 | OPSEC 画像 | 使用场景 |
+| --- | --- | --- | --- |
+| `INTERACTIVE` | 数秒 | 高暴露 | 热目标期间的操作员实时控制 |
+| `SHORT_HAUL` | 1–24 小时 | 中等 | 持续目标所需的可靠作战访问 |
+| `LONG_HAUL` | 24 小时以上 | 低暴露 | 能挺过防御方狩猎的持久备用通道 |
+
+Decepticon 的 OPPLAN 目标会打上对应的 `C2Tier` 标签，让 Agent 知道每个动作该走哪条通道。
+
+## 八个交战目标
+
+红队交战对照经典目标来评判：团队想达成什么，蓝队是否发现了它？Decepticon 采用业界通用的八个类别：
+
+<CardGrid>
+  <Card title="物理访问评估" icon="ph:door-open">
+    评估物理与门禁控制——门禁、尾随、RFID 克隆。
+  </Card>
+  <Card title="关键系统访问" icon="ph:vault">
+    触达指定的核心系统（SWIFT、ERP、生产数据库、代码签名基础设施）。
+  </Card>
+  <Card title="网络横向移动" icon="ph:arrows-left-right">
+    跨越网段横向移动——DMZ 到办公网、办公网到 OT、云到本地。
+  </Card>
+  <Card title="权限提升" icon="ph:arrow-fat-lines-up">
+    从低权限用户提升为本地管理员、域管理员或云租户 root。
+  </Card>
+  <Card title="信息发现" icon="ph:magnifying-glass">
+    定位敏感数据——密钥、源代码、客户记录、知识产权。
+  </Card>
+  <Card title="数据外泄" icon="ph:export">
+    在不被 DLP 捕获的情况下把数据带出去。路径与字节同样重要。
+  </Card>
+  <Card title="检测规避" icon="ph:eye-slash">
+    在不触发 SIEM、EDR、NDR 或人工分析师工单的情况下行动。
+  </Card>
+  <Card title="行动影响" icon="ph:warning">
+    展示后果——业务中断、完整性破坏、可用性影响。
+  </Card>
+</CardGrid>
+
+## Decepticon 如何映射到生命周期
+
+Decepticon 的智能体拓扑围绕这个生命周期构建，而不是围绕工具堆砌。
+
+| 阶段 | 主要智能体 | 技能面 |
+| --- | --- | --- |
+| **Plan**（交战前） | Soundwave | RoE、ConOps、冲突消解、OPPLAN、威胁画像 |
+| **Get In** | Recon、Exploit | 被动 / 主动侦察、Web 利用、AD 初始访问 |
+| **Stay In** | Post-Exploit、AD Operator、Cloud Hunter | 持久化、C2 会话、防御规避、OPSEC |
+| **Act** | Post-Exploit、Analyst | 横向移动、凭据访问、发现记录、Vulnresearch 管线产物 |
+
+编排器（Decepticon Agent）跨阶段排序目标，并用全新上下文窗口派发专家智能体，确保推理质量不会随时间下降。
+
+## 交战文档
+
+每次 Decepticon 交战都会产出——并受其约束——四份文档：
+
+<CardGrid>
+  <Card title="RoE（交战规则）" icon="ph:shield-check">
+    范围、限制、沟通计划、冲突消解。即“行动授权”。
+  </Card>
+  <Card title="ConOps（行动概念）" icon="ph:map-trifold">
+    威胁画像、方法论、成功标准、基础设施计划。
+  </Card>
+  <Card title="冲突消解计划" icon="ph:phone-call">
+    交战期间如何把红队活动与真实事件区分开。
+  </Card>
+  <Card title="OPPLAN（作战计划）" icon="ph:list-checks">
+    目标清单——每个目标带有 MITRE ATT&CK ID、杀伤链阶段、依赖与验收标准。
+  </Card>
+</CardGrid>
+
+<Aside type="tip">
+  三阶段框架改编自 [redteam.guide 方法论](https://redteam.guide/docs/Concepts/red-teaming/) 以及 Joe Vest 与 James Tubberville 的著作 *Red Team Development and Operations*。Decepticon 的贡献在于让每个阶段都能被 Agent 执行。
+</Aside>

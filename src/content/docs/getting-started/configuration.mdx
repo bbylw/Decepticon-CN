@@ -1,0 +1,100 @@
+---
+title: 配置
+description: 为 Decepticon 配置 API Key、模型画像与环境设置。
+sidebar:
+  order: 2
+---
+
+## API Key 设置
+
+Decepticon 需要 LLM API Key 为其 Agent 提供推理能力。运行交互式安装向导：
+
+```bash
+decepticon onboard          # 主要配置流程
+decepticon onboard --reset  # 从头重新配置
+```
+
+### 支持的供应商
+
+Decepticon 使用 **LiteLLM** 作为模型代理，支持任何兼容后端：
+
+| 供应商 | 模型 | 说明 |
+| --- | --- | --- |
+| **Anthropic API** | Claude Opus / Sonnet / Haiku | 推荐，性能最佳 |
+| **Anthropic OAuth** | 同上，通过 Claude 订阅 | 使用 Claude Code OAuth 凭证 |
+| **OpenAI** | GPT-5.5、GPT-5.4、GPT-5-nano | 完整支持并带自动回退 |
+| **Google** | Gemini 2.5 Pro / Flash / Flash-Lite | 通过 LiteLLM 代理 |
+| **MiniMax** | MiniMax-M2.5、MiniMax-M2.5-lightning | 高/中档的替代方案 |
+| **自定义** | 任何 LiteLLM 后端 | 自托管或其他供应商 |
+
+### 环境变量
+
+也可以通过环境变量配置：
+
+```bash
+# 主供应商
+export ANTHROPIC_API_KEY="sk-ant-..."
+
+# 或者 OpenAI
+export OPENAI_API_KEY="sk-..."
+
+# 或通过 LiteLLM 配置接入自定义后端
+```
+
+## 模型画像
+
+Decepticon 把不同的 Agent 角色路由到不同的模型层级，以取得成本与性能的平衡：
+
+| 画像 | 编排器 | 利用 | 侦察 | 使用场景 |
+| --- | --- | --- | --- | --- |
+| **eco** | Opus 4.7 | Sonnet 4.6 | Haiku 4.5 | 生产环境——最佳性价比（默认） |
+| **max** | Opus 4.7 | Opus 4.7 | Sonnet 4.6 | 高价值目标——最大能力 |
+| **test** | Haiku 4.5 | Haiku 4.5 | Haiku 4.5 | 开发 / CI——快速迭代 |
+
+每套画像都包含自动回退链。如果主供应商不可用或被限流，Decepticon 会无缝切换到链上的下一个供应商（例如 Opus 4.7 → GPT-5.5 → Gemini 2.5 Pro → MiniMax-M2.5）。
+
+<Aside type="note">
+  在 `decepticon onboard` 时选择画像，或随时通过环境变量 `DECEPTICON_MODEL_PROFILE` 设置。`eco` 是默认画像，推荐大多数行动使用。
+</Aside>
+
+完整的层级矩阵、回退示例与 `DECEPTICON_AUTH_PRIORITY` 的用法见 [多模型路由](/features/multi-model-routing)。
+
+## C2 配置
+
+Sliver C2 集成通过 Docker Compose profile 启用。环境变量 `COMPOSE_PROFILES` 会在启动器拉起栈之前从 `.env`（或 shell）中读取——它不是 `decepticon` 命令本身的参数。Sliver 默认启用。
+
+```bash
+# .env（默认）
+COMPOSE_PROFILES=c2-sliver
+
+# 或在单次运行时通过 shell 覆盖
+COMPOSE_PROFILES=c2-sliver decepticon
+```
+
+启用后，Sliver Team Server 会在作战网络上启动，并带有：
+
+- 自动生成的操作员配置
+- 沙箱中预装的 `sliver-client`
+- mTLS、HTTPS 与 DNS C2 通道支持
+
+<Aside type="tip" title="按需拉起">
+  日常使用建议把 `COMPOSE_PROFILES` 留空，让编排器通过 `ops_start(...)` 自行按需拉起工作负载。详见 [动态基础设施](/features/dynamic-infrastructure)。
+</Aside>
+
+## Docker 资源建议
+
+Decepticon 完全运行在 Docker 容器中，推荐资源配置：
+
+| 组件 | CPU | 内存 | 说明 |
+| --- | --- | --- | --- |
+| LangGraph Platform | 1 核 | 1 GB | 管理网络——Agent 编排 |
+| LiteLLM Proxy | 0.5 核 | 512 MB | 管理网络 |
+| PostgreSQL | 0.5 核 | 512 MB | 管理网络——交战状态 |
+| Neo4j | 1 核 | 1 GB | 桥接两张网络——知识图谱 |
+| Web Dashboard | 0.5 核 | 512 MB | 管理网络——Next.js |
+| Kali Sandbox | 2 核 | 4 GB | 作战网络——运行进攻工具 |
+| Sliver C2 | 1 核 | 1 GB | 作战网络（默认 profile） |
+
+<Aside type="danger" title="资源警告">
+  Kali 沙箱运行完整进攻工具链，需要最多资源。复杂交战期间请至少分配 4 GB 内存以保证稳定运行。
+</Aside>

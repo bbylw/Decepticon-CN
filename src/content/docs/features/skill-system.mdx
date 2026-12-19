@@ -1,0 +1,121 @@
+---
+title: 技能系统
+description: 覆盖整条杀伤链的渐进披露技能，并带有 MITRE ATT&CK 映射。
+sidebar:
+  order: 6
+---
+
+## 概览
+
+Decepticon 的智能体不是靠硬编码剧本行动的，而是从一个**技能系统**中取材——它是一个经过整理的进攻技术库，按杀伤链阶段组织，并打上 MITRE ATT&CK 标识符标签。
+
+## 渐进披露
+
+技能采用**渐进加载**架构，以保持 Agent 上下文窗口干净：
+
+1. **初始加载** — 只加载技能 frontmatter（名称、描述、ATT&CK 标签、阶段）。
+2. **按需加载** — 当 Agent 选择某个技能时，通过 `read_file()` 加载完整内容。
+3. **干净上下文** — Agent 只携带当前目标所需的细节。
+
+<Aside type="note">
+  这可以防止上下文膨胀：正在处理初始访问的 Agent 不需要横向移动技术的完整内容——只需要知道它们存在以及它们的元数据。
+</Aside>
+
+## 技能分类
+
+技能按**智能体角色**组织，而不是单一杀伤链维度。这样编排器可以只加载与被派发专家相关的技能，同时仍覆盖完整的攻击生命周期：
+
+| 分类 | 所属智能体 | 覆盖范围 |
+| --- | --- | --- |
+| `soundwave/` | Soundwave | RoE / ConOps / OPPLAN 模板、威胁画像、冲突消解 |
+| `decepticon/` | Decepticon（编排器） | OPPLAN 派发模式、子智能体路由 |
+| `recon/` | Recon | 被动侦察、主动侦察、Web 侦察、云侦察 |
+| `osint/` | OSINT Operator | 开源情报——泄露凭据、泄露数据、公开足迹 |
+| `exploit/` | Exploit | Web 利用、Active Directory 初始访问 |
+| `post-exploit/` | Post-Exploit | 提权、横向移动、持久化 |
+| `ad/` | AD Operator | BloodHound、Kerberoasting、票据伪造、ACL 滥用 |
+| `cloud/` | Cloud Hunter | IAM 分析、元数据滥用、云密钥提取 |
+| `contracts/` | Contract Auditor | Solidity 静态分析、Foundry PoC 框架 |
+| `reverser/` | Reverser | 二进制分类、加壳检测、ROP gadget、Ghidra / radare2 |
+| `phisher/` | Phisher | 带 pretext 的载荷生成、落地页、凭证收集脚手架 |
+| `mobile/` | Mobile Operator | iOS / Android 应用分析、MASTG 检查、模拟器动态分析 |
+| `wireless/` | Wireless Operator | 802.11 / 蓝牙 / SDR 侦察与利用 |
+| `iot/` | IoT Operator | 嵌入式固件提取、JTAG/UART、协议逆向 |
+| `ics/` | ICS Operator | 隔离测试靶场上的 SCADA / DCS / PLC 交战流程 |
+| `supply-chain/` | Supply-Chain Operator | 构建系统、依赖、签名密钥与 CI/CD 失陷模式 |
+| `dfir/` | Forensicator | 易失性数据捕获、时间线重建、IOC 跳转 |
+| `analyst/` | Analyst | 交叉关联、知识图谱查询、叙述撰写 |
+| `shared/` | 所有智能体 | OPSEC、防御规避、发现协议、对手仿真、参考资料、隐蔽基础设施 |
+
+vulnresearch 插件的阶段智能体（`scanner`、`detector`、`verifier`、`patcher`、`exploiter`）在加载该 bundle 时从独立的 `plugins/` 树中获取技能目录。
+
+渐进披露加载器会按与活跃威胁画像的 ATT&CK 交集过滤这个目录——画像外的技能完全不会进入 Agent 工作集。
+
+## Skillogy：图数据库支撑的技能解析器
+
+上面的目录是**磁盘上的真相来源**。Agent 实际*查询*的目录位于独立的 **Neo4j 图**中，由独立的 **Skillogy** 服务持有。为什么用图，而不是直接对目录树 `read_file()`？
+
+- 技能之间相互引用——`kerberoasting` 建立在 `ad-recon` 之上，并链接到 `ticket-forging`。图让 Agent 能沿这些边跳转。
+- 按 ATT&CK ID、标签、子域或战术 ID 过滤需要索引查询，遍历文件系统无法廉价地完成。
+- 多个 Agent 并发读取；图集中了一致性，避免文件缓存竞争。
+
+Skillogy 作为兄弟容器运行（管理网络内端口 `9100`），向 Agent 暴露三个工具，全部是通过 `SkillogyMiddleware` 暴露的轻量 REST 客户端：
+
+| 工具 | 作用 |
+| --- | --- |
+| `find_skill(query?, subdomain?, mitre_id?, tag?, tactic_id?, limit=20)` | AND 组合、关系感知的发现。返回匹配的 `:Skill` 节点及其 frontmatter——正文延后加载。 |
+| `load_skill(name_or_path)` | 获取某个 `:Skill` 节点的完整正文与 frontmatter。同样的渐进披露原则，只是改为经 REST。 |
+| `traverse(from_path, edge_types?, depth=2)` | 从种子技能出发的显式图 BFS——沿 `BUILDS_ON`、`CHAINS_TO`、`MITRE_RELATED` 边查找相邻技术。 |
+
+### 硬 ACL（ADR-0008）
+
+Skillogy 不是扁平目录。每个 Agent 角色只能看到编排器允许它看到的切片——`ad_operator` 不该浏览 `contracts/` 技能，`contract_auditor` 不该读取 `ad/`。ADR-0008 把这实现为**硬 ACL**，而不是软约定：每次 Skillogy 调用都携带 `allowed_path_prefixes` 参数（例如 `["skills/standard/ad/", "skills/shared/"]`），服务在查询层拒绝任何前缀之外的内容。跨角色读取只有请求的技能位于 `skills/shared/` 下才成功。
+
+ACL 由 Agent 工厂（而不是模型）设置，因此专家无法被提示词注入说服去放宽它。
+
+### 文件目录与图如何保持同步
+
+磁盘上的技能文件仍是真相来源。Skillogy 服务在容器启动时（或通过显式重建调用）摄取这些文件，并把它们投影为 Neo4j 中的 `:Skill` 节点，节点间由 frontmatter 派生出的有类型边相连。要添加技能：把 `SKILL.md` 放进正确的分类目录，重建图，它就会出现在所有 ACL 允许该前缀的 Agent 面前。
+
+## MITRE ATT&CK 集成
+
+ATT&CK 映射织入 Decepticon 的每一层，而不是事后添加：
+
+<CardGrid>
+  <Card title="目标" icon="ph:list-checks">
+    OPPLAN 的每个目标都携带 `mitre` 技术 ID（例如 `T1190`、`T1003.001`）。
+  </Card>
+  <Card title="技能" icon="ph:books">
+    在技能 frontmatter 中声明 ATT&CK 技术，并内联显示在 Agent 的技能目录里。
+  </Card>
+  <Card title="威胁行为者" icon="ph:user-focus">
+    ConOps 用 ATT&CK ID 定义 `initial_access` 与 `ttps`，为特定对手画像建模。
+  </Card>
+</CardGrid>
+
+## 技能 frontmatter 示例
+
+每个技能是一个目录，包含 `SKILL.md`（frontmatter + 正文）以及可选的 `references/`、`scripts/`、`assets/` 子目录。
+
+```yaml
+---
+name: passive-recon
+description: "在不接触目标的情况下收集情报时使用"
+allowed-tools: Bash Read Write
+metadata:
+  subdomain: reconnaissance
+  tags: passive, dns, subdomain-enum, whois, ct-logs
+  mitre_attack: T1590, T1591, T1592
+---
+```
+
+Agent 在浏览可用技能时会看到这些元数据。只有当它选择该技能时，完整正文——命令、检测备注、参考资料——才会被加载进上下文。Decepticon 强制执行 **SKILL-FIRST 规则**：Agent 在命中匹配的触发关键词之前必须先加载相关技能。
+
+<CardGrid>
+  <Card title="多模型路由" icon="ph:git-branch">
+    不同 Agent 角色如何被路由到最优模型层级。
+  </Card>
+  <Card title="MITRE ATT&CK" icon="ph:tree-structure">
+    战术、技术与程序作为整个平台的共享词汇。
+  </Card>
+</CardGrid>

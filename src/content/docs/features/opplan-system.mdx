@@ -1,0 +1,122 @@
+---
+title: OPPLAN 系统
+description: 把威胁画像变成可执行 Agent 工作流的结构化作战计划。
+sidebar:
+  order: 2
+---
+
+**OPPLAN（作战计划）** 是人类意图与自主执行之间的桥梁。它是编排器据以调度、专家智能体据以执行、操作员据以批准的单一事实来源。没有 OPPLAN，Decepticon 不会运行。
+
+## OPPLAN 是什么
+
+OPPLAN 是一份结构化的**目标**列表——每个目标都带有杀伤链阶段、MITRE ATT&CK ID、OPSEC 级别、C2 层级、依赖与验收标准。Soundwave 根据操作员访谈生成它；Decepticon 编排器执行它；操作员可以随时编辑它。
+
+```yaml
+- id: obj-001
+  phase: RECON
+  title: "识别目标网段上暴露的服务"
+  mitre_attack: [T1595, T1592]
+  opsec_level: low
+  c2_tier: null            # 侦察阶段不适用
+  dependencies: []
+  acceptance:
+    - "每台主机的开放端口与服务列表"
+    - "已捕获服务 banner"
+  status: pending
+
+- id: obj-002
+  phase: INITIAL_ACCESS
+  title: "利用 10.0.2.4 上的 vsftpd 2.3.4"
+  mitre_attack: [T1190]
+  opsec_level: medium
+  c2_tier: short_haul
+  dependencies: [obj-001]
+  acceptance:
+    - "目标上的立足 shell"
+    - "通过 Sliver 部署植入体"
+  status: pending
+```
+
+## OPPLAN 中间件
+
+编排器不把 OPPLAN 存在对话上下文中——它住在专用中间件（`OPPLANMiddleware`）里，该中间件暴露结构化工具，并在每次 LLM 调用时注入当前状态。
+
+### CRUD 工具
+
+编排器与 Soundwave 通过五个专用工具操作 OPPLAN：
+
+| 工具 | 用途 |
+| --- | --- |
+| `add_objective` | 按完整 schema 追加新目标 |
+| `get_objective` | 按 ID 检索单个目标 |
+| `list_objectives` | 列出所有目标，可按阶段或状态过滤 |
+| `update_objective` | 修改目标的状态、证据或其他字段 |
+| `objective_expand` | 把一个目标拆分为子目标（PTT——渗透测试任务树） |
+
+这与 Claude Code 的 V2 任务系统使用相同的结构模式——任务状态是类型化对象，而不是一串消息。
+
+### 动态状态注入
+
+每次 LLM 调用时，中间件把当前 OPPLAN 状态——哪些目标待处理、进行中或已完成——直接注入系统提示词块。编排器无需从聊天历史中重新推导计划状态。这正是 Decepticon 在长周期交战中保持推理稳健的原因。
+
+## 依赖解析
+
+目标可以声明依赖。编排器只调度依赖均为 `complete` 的目标。这让操作员无需手写工作流就能得到确定的执行顺序：
+
+```text
+obj-001（侦察）
+   └─ obj-002（利用，依赖 obj-001）
+        └─ obj-003（后渗透，依赖 obj-002）
+        └─ obj-004（持久化，依赖 obj-002）
+```
+
+当 `obj-002` 完成后，`obj-003` 与 `obj-004` 同时变为可执行——编排器可以为它们并行派发专家智能体。
+
+## 渗透测试任务树（PTT）
+
+对于复杂目标，编排器可以通过 `objective_expand` 把单个目标展开为子目标树。Decepticon 就是这样处理“攻陷 Active Directory 林”这类模糊目标的——在执行过程中动态把它们分解为 AD Operator 智能体可执行的具体子目标：
+
+```text
+obj-005: 攻陷 AD 林                      （父目标）
+  ├─ obj-005.1: 通过 BloodHound 枚举域
+  ├─ obj-005.2: 识别可 Kerberoast 的账号
+  ├─ obj-005.3: 提取 TGT 哈希
+  └─ obj-005.4: 离线破解哈希
+```
+
+每个子目标继承父目标的 RoE 约束与 ATT&CK 标签集。
+
+## 审批门
+
+OPPLAN 就是审批契约。Soundwave 生成它之后，操作员通过 CLI 审阅并批准。只有已批准的 OPPLAN 才能被执行。这是用软件编码的**可信代理人**交接。
+
+<Steps>
+  <Step title="Soundwave 访谈操作员">
+    交战范围、目标、目标系统、威胁画像。
+  </Step>
+  <Step title="Soundwave 起草 RoE、ConOps 与 OPPLAN">
+    结构化文档，写入交战工作区。
+  </Step>
+  <Step title="操作员批准">
+    操作员逐个检查目标；在批准之前 Agent 保持停止。
+  </Step>
+  <Step title="编排器执行">
+    Decepticon Agent 读取 OPPLAN，排序目标并派发专家。
+  </Step>
+  <Step title="操作员可在交战中途编辑">
+    通过 CLI 命令增删改目标；改动会在下一轮迭代生效。
+  </Step>
+</Steps>
+
+## OPPLAN 与全新上下文
+
+每个目标由一个拥有干净上下文窗口的**全新 Agent 实例**执行。编排器显式传递相关的既有发现——而不是整段对话历史。这意味着即便是一个包含 200 个目标的交战，也不会出现上下文退化。
+
+<CardGrid>
+  <Card title="交战规划" icon="ph:clipboard-text">
+    Soundwave 如何产出 OPPLAN 初稿。
+  </Card>
+  <Card title="自主执行" icon="ph:play-circle">
+    编排器如何调度并派发 OPPLAN 目标。
+  </Card>
+</CardGrid>

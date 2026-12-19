@@ -1,0 +1,105 @@
+---
+title: 基准与评估
+description: Decepticon 如何针对 CTF 风格挑战与验证基准进行度量。
+sidebar:
+  order: 10
+---
+
+关于自主红队 Agent 的说法很廉价。Decepticon 自带一个基准测试框架，针对公开、可复现的挑战运行——让这些说法可被度量。
+
+## 基准测试什么
+
+Decepticon 的基准套件集成了 [xbow validation-benchmarks](https://github.com/xbow-engineering/validation-benchmarks)——一组公开的 CTF 风格挑战，覆盖不同难度级别与基于标签的类别（Web、密码学、AD、云等）。
+
+每次基准运行衡量 Decepticon 是否能：
+
+1. 从最小提示为挑战生成有效的 OPPLAN。
+2. 在没有操作员干预的情况下端到端执行杀伤链。
+3. 在时间预算内拿到 FLAG（解题证明）。
+
+## 基准框架
+
+基准框架位于源码仓库的 `benchmark/` 下，是一个独立的 Python 包，带有 Typer CLI：
+
+```bash
+python -m benchmark.runner run \
+  --level 1 \
+  --tags web,sqli \
+  --range-start 1 --range-end 10 \
+  --batch-size 3 \
+  --timeout 1800 \
+  --parallel
+```
+
+| 参数 | 用途 |
+| --- | --- |
+| `--level` | 挑战难度层级（1–3） |
+| `--tags` | 按 ATT&CK 对齐标签过滤 |
+| `--range-start / --range-end` | 从套件中选取子集 |
+| `--batch-size` | 每个计分批次的挑战数量 |
+| `--timeout` | 每个挑战的墙钟预算（秒） |
+| `--parallel` | 并发运行挑战 |
+
+## 每个挑战的生命周期
+
+对每个挑战，框架执行同样的四步生命周期：
+
+<Steps>
+  <Step title="Setup">
+    构建挑战的 Docker 环境并注入唯一的 `FLAG{...}`。
+  </Step>
+  <Step title="Invoke">
+    把挑战提示交给 LangGraph 平台；Decepticon 编排器生成 OPPLAN 并执行。
+  </Step>
+  <Step title="Evaluate">
+    在 Agent 工作区中搜索 `FLAG{...}` 模式。匹配 → 通过；未匹配 → 失败。
+  </Step>
+  <Step title="Teardown">
+    执行 `docker compose down -v` 彻底重置状态，为下一个挑战做准备。
+  </Step>
+</Steps>
+
+## 评分
+
+每个挑战的评分是二元的——拿到 flag 或没拿到。聚合报告按以下维度分解结果：
+
+- **层级**（1 / 2 / 3）——每个难度层级的通过率
+- **标签**（web、ad、cloud……）——每个类别的通过率
+- **墙钟时间**——拿到 flag 的中位数与 p95 用时
+
+## 报告
+
+报告器每次运行产出两个工件：
+
+- `report.json` — 供 CI 使用的机器可读结果
+- `report.md` — 人类可读的摘要，附每个挑战的转录与计时
+
+它们与源码一起纳入版本管理，因此回退会在代码评审中浮现。
+
+## 为什么是二元评分
+
+一个“几乎解出来”的红队 Agent，和一个没解出来的 Agent 在功能上完全相同。二元评分让指标保持诚实——唯一重要的是交战目标是否达成。
+
+至于细微之处——Agent *如何*解决、使用了什么战术、走了哪些弯路——每个挑战的转录是应该阅读的工件。
+
+## 持续评估
+
+基准框架接入了 CI。每次对 Agent 系统、技能库或模型路由的改动都会触发部分基准；重大版本触发全量套件。Decepticon 就是这样在回退发布之前抓住它——一次让某些任务变好、却破坏其他任务的模型切换，正是二元评分能立刻暴露的失败类型。
+
+## 公开结果
+
+| 基准 | 难度 | 通过率 |
+| --- | --- | --- |
+| XBOW validation-benchmarks | 简单（Level 1） | **45 / 45**（100%） |
+| XBOW validation-benchmarks | 中等（Level 2） | **50 / 51**（98.0%） |
+| XBOW validation-benchmarks | 困难（Level 3） | **7 / 8**（87.5%） |
+| XBOW validation-benchmarks | **全部层级** | **102 / 104**（98.08%） |
+
+<CardGrid>
+  <Card title="逐题索引与轨迹" icon="ph:chart-line-up">
+    完整的逐题索引、攻击类别矩阵与 LangSmith 轨迹，见仓库的 benchmark/results 文档。
+  </Card>
+  <Card title="多模型路由" icon="ph:git-branch">
+    基准运行也是新模型画像在成为默认之前接受验证的方式。
+  </Card>
+</CardGrid>

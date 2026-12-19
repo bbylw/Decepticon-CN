@@ -1,0 +1,84 @@
+---
+title: 库与 SDK 使用
+description: 从 PyPI 安装 Decepticon，基于 Agent SDK 构建——工厂函数、插件以及它通信的运行时服务。
+sidebar:
+  order: 3
+---
+
+## 从 PyPI 安装
+
+Decepticon 以 Python 包发布。安装核心 SDK：
+
+```bash
+pip install decepticon              # 核心 SDK
+pip install "decepticon[neo4j]"     # 加上知识图谱攻击链工具
+```
+
+<Aside type="note">
+  `decepticon` 是一个**客户端 SDK**，不是独立应用。它提供 Agent 工厂、中间件、工具与技能，但 LLM 调用与沙箱执行都通过 HTTP 路由到**运行时服务**。要真正运行 Agent，你还需要这些服务——官方的 Docker 栈，或你自己的等价端点。
+</Aside>
+
+## 两个层级
+
+| 层级 | 内容 | 交付方式 |
+| --- | --- | --- |
+| **SDK（本包）** | `decepticon/` — Agent 工厂、中间件、工具、后端、`llm` 工厂以及随包分发的技能 | PyPI wheel — `pip install decepticon` |
+| **运行时服务** | LiteLLM 代理、Kali 沙箱、PostgreSQL、Neo4j | GHCR Docker 镜像 + `docker compose` |
+
+SDK 通过环境变量连接这些服务：
+
+- `DECEPTICON_LLM__PROXY_URL` — LiteLLM 代理（默认 `http://localhost:4000`）
+- `SAAS_SANDBOX_URL` — 沙箱 HTTP 守护进程（例如 `http://localhost:9999`）
+
+想要开箱即用的本地栈，请使用 [快速开始](/getting-started) 中的安装器。pip 包是为**把 Agent 嵌入你自己的服务**而准备的。
+
+## 使用预置 Agent
+
+```python
+from decepticon.agents.standard.recon import create_recon_agent
+
+agent = create_recon_agent()   # 默认 OSS 配置
+```
+
+16 个 Agent 工厂都接受 LangChain 风格的关键字覆盖——`tools=`、`middleware=`、`system_prompt=`、`llm=` 等。
+
+## 用插件包扩展
+
+无需分叉（fork）就能交付专有工具、中间件、提示词或子 Agent——在 `decepticon.bundles` 入口点注册一个 `PluginBundle`：
+
+```python
+from decepticon.plugin_loader import PluginBundle
+
+MY_BUNDLE = PluginBundle(
+    bundle="mybundle",
+    replaced_tools={"ask_user_question": my_ask_tool},
+    prompts={"recon": {"prepend": "<MY_HEADER>..."}},
+)
+```
+
+```toml
+# 你的包中的 pyproject.toml
+[project.entry-points."decepticon.bundles"]
+mybundle = "my_pkg.bundles:MY_BUNDLE"
+```
+
+然后用 `DECEPTICON_PLUGINS=standard,mybundle` 激活它。这正是下游产品在开放核心之上叠加专有能力的方式——依赖 `decepticon`，而不是分叉它。
+
+## 版本锁定
+
+在 `pyproject.toml` 中锁定兼容范围：
+
+```toml
+dependencies = ["decepticon>=1.1,<2"]
+```
+
+完整的覆盖面——工厂关键字参数、声明式 `PluginBundle` 插件、面向自定义编排器的 `build_middleware(slots=...)` 以及安全门——记录在仓库的 [`docs/library-usage.md`](https://github.com/BitterSecurity/Decepticon/blob/main/docs/library-usage.md) 中。
+
+<CardGrid>
+  <Card title="配置" icon="ph:sliders-horizontal">
+    API Key、模型画像与环境变量的完整说明。见 [配置](/getting-started/configuration)。
+  </Card>
+  <Card title="扩展契约" icon="ph:puzzle-piece">
+    工具、技能、工作流与客户端的扩展约定，见仓库的扩展契约文档。
+  </Card>
+</CardGrid>

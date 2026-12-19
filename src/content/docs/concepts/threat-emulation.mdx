@@ -1,0 +1,85 @@
+---
+title: 威胁仿真
+description: 威胁有投票权 —— Decepticon 如何把威胁画像变成可执行的交战。
+sidebar:
+  order: 2
+---
+
+一场不模拟真实威胁的红队交战，只是一次多了些文书工作的结构化渗透测试。**威胁仿真**——模仿特定对手的 TTP——才是让红队测试有意义的学科。
+
+## “威胁有投票权”
+
+这一原则由 [redteam.guide](https://redteam.guide/docs/Concepts/red-teaming/) 固化，并继承自军事学说，道理很简单：**交战必须扎根于真实威胁的实际行为，而不仅仅是防御方的一厢情愿。**
+
+一支只针对“他们希望存在的威胁”而非“实际存在的威胁”做准备的蓝队，等于什么都没准备。Decepticon 强制执行这一原则：在生成 OPPLAN 之前必须先有明确的威胁画像。
+
+## 威胁画像
+
+Decepticon 采用业界通用的七字段威胁画像结构。每次交战都从选择或编写一份画像开始：
+
+| 字段 | 用途 | 示例（AUTOBANK） |
+| --- | --- | --- |
+| **Description** | 威胁等级、手法、动机 | “受 Carbanak 启发的经济动机 APT” |
+| **Goal & Intent** | 威胁行为者想达成什么 | “访问 SWIFT 基础设施以进行欺诈转账” |
+| **Key IOCs** | 与该行为者关联的入侵指标 | 特定 C2 域名、恶意软件家族、证书模式 |
+| **C2 Overview** | 通道、层级、回连模式 | DNS、HTTPS、SMB；经 CDN 前置的长途回退 |
+| **TTPs** | 战术、技术与程序（映射到 MITRE ATT&CK） | T1566.001 钓鱼、T1059.001 PowerShell、T1003.001 LSASS |
+| **Exploitation** | 初始访问方法 | 带宏文档的鱼叉钓鱼 |
+| **Persistence** | 如何维持长期驻留 | 计划任务、WMI 订阅、服务劫持 |
+
+<Aside type="note">
+  威胁画像不是愿望清单，而是约束。Decepticon 不会使用画像之外的技术，因为仿真的价值恰恰在于教会蓝队识别*那个特定的对手*。
+</Aside>
+
+## Decepticon 如何使用威胁画像
+
+开始一次交战时，**Soundwave** 规划智能体会访谈操作员并产出：
+
+1. **内嵌威胁画像的 ConOps 草案** — Soundwave 从七字段模板中选择或组合一份画像，并把它作为交战的“记录在案对手”织入行动概念。
+2. **受画像 TTP 约束的 OPPLAN 目标** — 每个目标都带有 MITRE ATT&CK ID 标签。编排器拒绝调度 TTP 落在画像之外的目标。
+3. **按画像匹配过滤的技能加载** — 渐进披露的技能系统只加载 `mitre_attack` 标签与画像有交集的技能；画像外的技能不会进入 Agent 的工作集。
+4. **按画像选择 C2 通道** — C2 层级与通道选择（Sliver mTLS、HTTPS、DNS）镜像画像的真实战术，让蓝队的检测针对正确的形态触发。
+
+## 威胁画像 vs 渗透测试范围
+
+渗透测试范围说的是*“这些 IP、这些应用、这些日期”*；威胁画像说的是*“这个对手，具备这些能力，受这些目标驱动”*。两者不可互换。
+
+| 渗透测试范围 | 威胁画像 |
+| --- | --- |
+| “测试 Web 应用 X” | “模拟 AUTOBANK 通往 SWIFT 的路径” |
+| 受资产清单约束 | 受 TTP 目录约束 |
+| 成功 = 找到漏洞 | 成功 = 蓝队被衡量 |
+| 工具由测试者挑选 | 工具由对手挑选 |
+
+## 编写自定义画像
+
+自定义画像与默认画像一起放在 Soundwave 的技能目录中。一份最小画像只需 YAML frontmatter 加一段描述：
+
+```yaml
+---
+name: cybersnake
+description: "针对能源行业的间谍行为者——缓慢、耐心、以 DNS 为主的 C2"
+goal_intent: "ICS 侦察与长期驻留"
+c2_channels: [dns, https]
+c2_tier: long_haul
+mitre_attack:
+  - T1078.004  # 云账号
+  - T1090.003  # 多跳代理
+  - T1071.004  # DNS C2
+exploitation: "失陷的承包商 VPN 凭证"
+persistence: "跳板机上的服务劫持"
+---
+
+CYBERSNAKE 偏好耐心而非噪音。它会在网络内部驻留数周，期间不做任何数据移动，所有 C2 都通过多跳代理链上的 DNS 传输。
+```
+
+选择这份画像后，每个 Decepticon 智能体都会继承其约束——包括编排器拒绝调度快速回连的 C2 或吵闹的初始访问向量。
+
+<CardGrid>
+  <Card title="技能系统" icon="ph:books">
+    了解按 ATT&CK 与活跃威胁画像交集过滤的渐进披露技能。
+  </Card>
+  <Card title="MITRE ATT&CK" icon="ph:tree-structure">
+    战术、技术与程序——共享词汇表如何贯穿画像、目标、技能与发现。
+  </Card>
+</CardGrid>

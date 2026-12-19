@@ -1,0 +1,69 @@
+---
+title: 角色与单元
+description: Red Cell、Blue Cell、White Cell、Trusted Agent —— 以及 Decepticon 在交战结构中的位置。
+sidebar:
+  order: 4
+---
+
+红队交战不是简单的“攻击者对抗防御者”。它是一场结构化的演练，有具名的角色，各司其职。Decepticon 不取代其中任何一个角色——它作为 **Red Cell（红队单元）** 内的力量倍增器运作，并与其他单元有明确的交接。
+
+## 四个单元
+
+<CardGrid>
+  <Card title="Red Cell（红队单元）" icon="ph:crosshair">
+    进攻方。模拟威胁画像的战略与战术响应，在 RoE 内行动。**Decepticon 在这里执行。**
+  </Card>
+  <Card title="Blue Cell（蓝队单元）" icon="ph:shield">
+    防御目标的所有组成部分——SOC 分析师、IR 响应者、内部员工、管理层。交战衡量的对象就是他们。
+  </Card>
+  <Card title="White Cell / Control Cell（白队）" icon="ph:scales">
+    裁判。监督 RoE 合规，区分真实事件与演练活动，并裁决结果。红蓝双方都信任它。
+  </Card>
+  <Card title="Trusted Agent（可信代理人）" icon="ph:key">
+    掌握交战活动细节的特权内部人。防止不可逆损害，并授权高风险步骤。
+  </Card>
+</CardGrid>
+
+## 为什么单元结构对自主 Agent 很重要
+
+这些单元不是官僚主义——它们是防止进攻性交战变成真实事件的边界。一个没有这些交接的自主 Agent 是鲁莽的。Decepticon 被设计为嵌入单元结构之中，而不是绕开它。
+
+| 单元 | Decepticon 的接触点 |
+| --- | --- |
+| **Red Cell** | Decepticon 智能体是 Red Cell 成员。它们产出可归因于本次交战的发现、证据与攻击图谱。 |
+| **Blue Cell** | Decepticon 在执行期间不与 Blue Cell 交互。蓝队只看到 Agent 产生的工件——告警、遥测、横向移动。 |
+| **White Cell** | 运行 Decepticon 的操作员扮演 White Cell 联络人：在冲突消解通话时暂停 Agent、认证 RoE 合规、宣布结果。CLI 正是为此暴露了暂停 / 恢复原语。 |
+| **Trusted Agent** | 持有 OPPLAN 审批权的人就是本次交战的可信代理人。没有明确批准的 RoE 与 OPPLAN，Decepticon 拒绝开始交战。 |
+
+## 冲突消解（Deconfliction）
+
+**冲突消解**是把红队活动与真实世界活动区分开的过程。它让 SOC 能在真实事件与红队 beacon 同时亮起时忽略红队那一侧——更重要的是，也防止他们因为“以为是红队”而忽略真正的事件。
+
+Decepticon 从三个方面支持冲突消解：
+
+1. **带交战标签的工件** — Decepticon 执行的每条命令都带有交战 ID。White Cell 可以查询“UTC 03:14 红队在做什么？”，几秒内得到权威答案。
+2. **暂停原语** — CLI 提供优雅暂停：停止调度新目标，但不拆掉正在运行的 C2 会话，因此冲突消解通话不会烧掉整个交战。
+3. **审计日志** — 所有 Agent 动作、工具调用与发现都带时间戳持久化到 PostgreSQL。日志就是冲突消解记录。
+
+## 操作员即白队
+
+在小型交战中，运行 Decepticon 的人往往同时扮演多个单元——操作员（Red）、裁判（White）与授权人（Trusted Agent）。Decepticon 的 CLI 正是围绕这一现实设计的：
+
+- OPPLAN 审批门强制操作员在执行开始前扮演可信代理人。
+- 流式转录让操作员拥有与 White Cell 观察员相同的可见性。
+- 暂停 / 恢复控制让操作员能在交战中途完成冲突消解交接。
+
+对于更大的交战，操作员可以拆分职责——以一个身份（Red Cell）运行 Decepticon，并向独立的 White Cell 流程提供冲突消解日志。
+
+<Aside type="tip">
+  单元模型改编自 [redteam.guide 的角色与关系](https://redteam.guide/docs/Concepts/role-relationships/) 页面。Decepticon 不改变这个模型——它嵌入其中。
+</Aside>
+
+<CardGrid>
+  <Card title="交战规划" icon="ph:clipboard-text">
+    Soundwave 如何产出各单元据以行动的 RoE 与 OPPLAN。
+  </Card>
+  <Card title="战术与 OPSEC" icon="ph:eye-slash">
+    被编码进中间件的 DO 与 DON'T 原则。
+  </Card>
+</CardGrid>

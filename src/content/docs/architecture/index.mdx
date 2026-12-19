@@ -1,0 +1,142 @@
+---
+title: 基础设施
+description: 两张隔离的 Docker 网络，管理面与作战面彻底分离。
+sidebar:
+  order: 1
+  group:
+    label: 架构
+---
+
+## 网络隔离
+
+Decepticon 的架构建立在一个根本原则之上：**管理基础设施与作战基础设施之间零网络互通**。
+
+两张隔离的 Docker 网络强制实现这种分离：
+
+```text
+┌─────────────────────────────────────┐     ┌──────────────────────────────────────┐
+│        decepticon-net (mgmt)        │     │        sandbox-net (operational)      │
+│                                     │     │                                      │
+│  ┌─────────────┐ ┌──────────────┐  │     │  ┌──────────┐ ┌──────────────────┐  │
+│  │  Agent API  │ │ LiteLLM Proxy│  │     │  │   Kali   │ │ Target Infra     │  │
+│  │   Server    │ │              │  │     │  │ Sandbox  │ │ (Metasploitable, │  │
+│  └─────────────┘ └──────────────┘  │     │  │          │ │  custom targets) │  │
+│                                     │     │  └──────────┘ └──────────────────┘  │
+│  ┌─────────────┐                   │     │                                      │
+│  │  Database   │                   │     │  ┌──────────────────┐               │
+│  └─────────────┘                   │     │  │ Sliver C2 Server │               │
+│                                     │     │  │   (optional)     │               │
+└─────────────────────────────────────┘     └──────────────────────────────────────┘
+         │                                              ↑
+         │         Docker Socket（不是网络）              │
+         └──────────────────────────────────────────────┘
+```
+
+<Aside type="caution">
+  LangGraph 编排器**只能通过 Docker Socket** 抵达沙箱——不经过网络。管理流量不会流入作战网络，作战流量也不会流回来。
+</Aside>
+
+## 管理网络（`decepticon-net`）
+
+承载控制平面：
+
+| 组件 | 职责 |
+| --- | --- |
+| **LangGraph Platform** | Agent 编排、SSE 流式、生命周期管理 |
+| **LiteLLM Proxy** | 模型路由、供应商回退、API Key 管理 |
+| **PostgreSQL** | 交战状态、发现、目标追踪、OPPLAN 持久化 |
+| **Web Dashboard** | Next.js 操作员界面（Soundwave 访谈、攻击图谱画布、OPPLAN 追踪） |
+| **Neo4j** | 知识图谱——桥接两张网络，使沙箱内的 Agent 可以写入发现，而管理面的仪表盘可以读取 |
+
+## 作战网络（`sandbox-net`）
+
+承载所有接触目标的东西：
+
+| 组件 | 职责 |
+| --- | --- |
+| **Kali Linux Sandbox** | 完整进攻工具链——nmap、Sliver client、sqlmap、Impacket 等 |
+| **Sliver C2 Team Server** | 命令控制基础设施（基于 profile 激活） |
+| **Target Infrastructure** | 受害机器——Metasploitable、自定义靶标，或连接真实环境的 VPN |
+
+## 动态工作负载生命周期（opscontrol）
+
+默认栈——LangGraph、LiteLLM、PostgreSQL、Neo4j、Skillogy、沙箱——只拉起一次，并在整个交战期间保持运行。重型专家工作负载（Sliver C2、用于 Active Directory 的 BloodHound CE、逆向工具、未来的 Havoc / Mythic 框架）**不**在默认栈中。每次启动都手动拉起它们，会浪费数分钟冷启动时间并消耗操作员没要求的内存。
+
+相反，**Agent 决定何时需要某个工作负载，并当场申请**（ADR-0006）。编排器调用一小组工具：
+
+| 工具 | 作用 |
+| --- | --- |
+| `ops_start("c2-sliver")` | 在 `sandbox-net` 上拉起 Sliver C2 栈（Sliver Team Server + 支撑容器）。立即返回 `state: "starting"`。 |
+| `ops_stop("c2-sliver")` | 不再需要时优雅关闭。 |
+| `ops_status()` | 所有工作负载当前状态的快照——用于轮询回退。 |
+
+幕后：
+
+- 每用户的 **`opscontrol` 守护进程**持有宿主的 Docker Socket，代表 Agent 运行 Compose。它安装一次为 systemd 用户单元（Linux）或 launchd LaunchAgent（macOS）；没有 init 系统时（Windows、无 systemd 的 WSL2），启动器回退到自己派生守护进程。
+- 守护进程通过位于 `$DECEPTICON_HOME/run/ops.sock` 的 **Unix 域套接字**与 Agent 通信——绝不用 TCP，保持网络隔离。
+- **严格白名单**限制 Agent 可拉起的内容：`ad`、`c2-sliver`、`c2-havoc`、`reversing`、`cloud`、`mobile`、`phishing`、`forensics`、`ics`、`iot`、`supply-chain`、`wireless`。列表之外的一切都会被拒绝。
+- 当状态变化时（`starting → running`、`running → exited` 等），`OpsControlNotificationMiddleware` **自动把新状态注入 Agent 的下一轮**——Agent 无需轮询。
+
+操作员可以在 `.env` 中覆盖：设置 `COMPOSE_PROFILES=cli,c2-sliver,ad,reversing` 会在启动时拉起列出的工作负载（适合 CI 回归运行）。日常使用请留空，让 Agent 决定。
+
+## 为什么这很重要
+
+这种分离映射了真实红队基础设施的设计：
+
+- **无凭据泄漏** — API Key 与 LLM Token 从不存在于作战网络。
+- **无交叉污染** — 失陷的沙箱无法触达管理面。
+- **可审计边界** — 清晰的网络分离让活动归因非常直接。
+- **生产级隔离** — 与真实交战使用相同的架构。
+- **无浪费的启动成本** — 重型工作负载（C2、BloodHound）只在 Agent 真正需要时运行。
+
+## Docker Compose 架构
+
+所有组件都在 Docker Compose 中定义，并带有显式网络归属：
+
+```yaml
+services:
+  langgraph:
+    networks: [decepticon-net]
+
+  litellm:
+    networks: [decepticon-net]
+
+  postgres:
+    networks: [decepticon-net]
+
+  web:
+    networks: [decepticon-net]
+
+  neo4j:
+    networks: [decepticon-net, sandbox-net]   # 双归属，用于图谱访问
+
+  sandbox:
+    networks: [sandbox-net]
+
+  c2-sliver:
+    profiles: [c2-sliver]
+    networks: [sandbox-net]
+
+  cli:
+    networks: [decepticon-net]
+    profiles: [cli]
+
+networks:
+  decepticon-net:
+    driver: bridge
+  sandbox-net:
+    driver: bridge
+```
+
+`c2-sliver` 与 `cli` 服务通过 Compose profile 激活，但 profile 由 **opscontrol** 在运行时驱动——Agent 调用 `ops_start("c2-sliver")`，守护进程就把 profile 打开。`cli` 服务由启动器在操作员运行 `decepticon` 时按需拉起。未来的 C2 框架（Havoc、Mythic）将作为额外的 `c2-*` profile 服务出现在 `sandbox-net` 上，每个都通过同样经过白名单的 `ops_start(...)` 调用暴露。
+
+跨网络访问由服务级网络成员关系支配——Neo4j 是唯一同时属于两张网络的服务，而 LangGraph 平台只通过 Docker Socket 抵达沙箱。
+
+<CardGrid>
+  <Card title="智能体" icon="ph:users-three">
+    了解在这套基础设施中运作的 16 个专家智能体。
+  </Card>
+  <Card title="动态基础设施" icon="ph:cloud-arrow-up">
+    opscontrol 守护进程、白名单与自动通知的完整说明。
+  </Card>
+</CardGrid>

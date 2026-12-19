@@ -1,0 +1,94 @@
+---
+title: 知识图谱
+description: 由 Neo4j 支撑的攻击图谱，把短暂的发现变成可查询的交战记录。
+sidebar:
+  order: 9
+---
+
+一场漫长的红队交战会产生数百条发现、凭据、主机、服务与检测工件。把它们存成扁平 JSON 会丢失让红队产出真正有用的关系——*哪条凭据打开了哪台主机？哪条检测覆盖了哪项技术？* Decepticon 把它们存进 **Neo4j 图**。
+
+## 为什么用图
+
+攻击路径天生就是图。一次横向移动是一条关系；一条凭据是账号与主机之间的边；一份防御简报把漏洞连接到检测。用图来建模意味着：
+
+- 编排器可以用一条 Cypher 查询回答*“从这条凭据能到达哪些主机？”*，而不是重读对话历史。
+- 防御方的交付物是一张结构化图，而不是 PDF——很容易叠加到现有检测覆盖上。
+- 跨交战查询成为可能：*“这个 CVE 在针对该客户的任何既往交战中是否出现过？”*
+
+## 节点类型
+
+| 节点 | 表示 |
+| --- | --- |
+| `Host` | 被发现的主机或资产（IP、主机名、OS） |
+| `Service` | 主机上运行的网络服务（端口、协议、banner、版本） |
+| `Account` | 被发现的身份（用户、服务账号、机器账号） |
+| `Credential` | 捕获的秘密（口令、哈希、令牌、密钥） |
+| `Vulnerability` | 已确认的弱点（CVE、错误配置） |
+| `Finding` | Agent 产出的已验证观察 |
+| `DefenseAction` | Vulnresearch 管线（`Detector`、`Patcher`）产出的检测规则、缓解或补丁。schema 为[规划中的 Defender 组件](/features/offensive-vaccine-pipeline)预留了写入位置 |
+
+## 边类型
+
+| 边 | 含义 |
+| --- | --- |
+| `RUNS_ON` | 服务运行在主机上 |
+| `OWNS` | 账号拥有凭据 |
+| `AUTHENTICATES_TO` | 凭据可认证到主机或服务 |
+| `EXPLOITS` | 发现利用了漏洞 |
+| `DETECTS` | 防御动作可检测发现所用的技术 |
+| `MITIGATES` | 防御动作缓解了漏洞 |
+| `RESPONDS_TO` | 防御动作响应了发现 |
+| `LATERAL_TO` | 主机跳转到主机（带凭据或技术归因） |
+
+## Agent 使用的工具
+
+图谱通过 `KGMiddleware` 暴露给 Agent，它为每个挂载角色构建两个工具，并通过共享的 `KGStore`（`packages/decepticon/decepticon/middleware/kg_internal/`）分发：
+
+| 工具 | 用途 |
+| --- | --- |
+| `kg_record(observations)` | 原子批量写入节点与边。中间件校验交战标签、应用 schema 约束，并把调用包在单个事务里，因此部分写入永远不会让图处于撕裂状态。 |
+| `kg_ingest(scanner_kind, path)` | 分发到扫描器适配器注册表——`nmap_xml`、`sarif`、`bloodhound_zip`、`slither_json` 以及任何插件注册的扫描器。读取文件、解析，并把节点/边观察发进与 `kg_record` 相同的原子写入路径。 |
+
+Agent 从不在提示词里写裸 Cypher。读取路径走中间件的类型化摘要投影（以及用于 ATT&CK 查询的 Skillogy）；写入路径走 `kg_record` / `kg_ingest`。这让交战范围、schema 校验与迁移运行器契约保持集中，避免有 bug 的专家破坏图谱。
+
+中间件之前的独立 `@tool` 函数（`kg_add_node`、`kg_add_edge`、`kg_query`、`kg_neighbors`）仍可从 `decepticon.tools.research.tools` 导入以兼容过渡期调用方，但会发出 `DeprecationWarning`。新代码应挂载 `KGMiddleware` 并使用中间件构建的接口。
+
+## 操作员访问
+
+图谱也对操作员开放：
+
+- **浏览器**：Neo4j Browser，`http://localhost:7474`，凭证来自 onboarding 向导。
+- **CLI**：`decepticon kg-health` 运行诊断，暴露孤儿节点或缺失关系。
+- **Web Dashboard**：Next.js 仪表盘中的攻击图谱画布实时渲染交战图。
+
+## 图谱即交付物
+
+在交战复盘时，图谱成为交付物的一部分。蓝队会得到：
+
+1. 所有节点与边的 JSON 导出。
+2. 从图谱派生的 ATT&CK Navigator 图层。
+3. **“蓝区空白（blue spots）”重叠层**——交战中发现了、但客户现有检测未覆盖的漏洞。
+4. **“红区（red spots）”重叠层**——针对 Decepticon 动作触发的检测，证明 SOC 有效。
+
+## 隐私与 OPSEC
+
+图谱是交战作用域的。交战期间捕获的客户数据（凭据字符串、服务 banner、敏感路径）在 Neo4j 中静态加密，并在交战关闭时清除，除非明确保留作为交付物。
+
+<Aside type="tip" title="一种高杠杆的操作员动作">
+  在交战中途查询图谱是操作员能做的杠杆最高的动作之一。像下面这样的 Cypher 查询可以找出所有可达、但蓝队没有任何检测的主机：
+
+  ```cypher
+  MATCH (a:Account)-[:OWNS]->(c:Credential)-[:AUTHENTICATES_TO]->(h:Host)
+  WHERE NOT (h)-[:RESPONDS_TO]-()
+  RETURN h
+  ```
+</Aside>
+
+<CardGrid>
+  <Card title="攻击性疫苗管线" icon="ph:flask">
+    DefenseAction 节点如何由 Detector 与 Patcher 智能体产出。
+  </Card>
+  <Card title="技能系统" icon="ph:books">
+    Skillogy 如何用图来解析 ATT&CK 相关的技能。
+  </Card>
+</CardGrid>

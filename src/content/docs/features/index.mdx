@@ -1,0 +1,80 @@
+---
+title: 交战规划
+description: Soundwave 如何生成完整的红队交战文档——RoE、ConOps 与 OPPLAN。
+sidebar:
+  order: 1
+  group:
+    label: 功能特性
+---
+
+## 概览
+
+每一次专业的红队交战都从文档开始，而不是从利用开始。Decepticon 通过 **Soundwave** 智能体强制这一点：它访谈操作员，并在任何进攻动作开始之前生成完整的交战材料。
+
+<Aside type="note">
+  没有规范的文档，就没有交战。这是专业红队平台与脚本小子玩具之间的分水岭。
+</Aside>
+
+## Soundwave 智能体
+
+Soundwave 是 Decepticon 的交战规划专家。通过一次交互式访谈，它会产出：
+
+<CardGrid>
+  <Card title="交战规则（RoE）" icon="ph:shield-check">
+    定义范围、时间与边界：你能碰什么、不能碰什么。违反它，你就不是红队员，而是罪犯。
+  </Card>
+  <Card title="行动概念（ConOps）" icon="ph:map-trifold">
+    威胁行为者画像、攻击方法论，即“我们在假装谁”。用 MITRE ATT&CK ID 定义初始访问向量与 TTP。
+  </Card>
+  <Card title="冲突消解计划" icon="ph:phone-call">
+    把红队活动与真实威胁区分开：源 IP、User-Agent、时间窗口，以及与 SOC 实时对账的共享代码。
+  </Card>
+  <Card title="作战计划（OPPLAN）" icon="ph:list-checks">
+    完整的任务计划：目标、杀伤链阶段、验收标准。每个动作都映射到一个目的。
+  </Card>
+</CardGrid>
+
+## 工作流程
+
+<Steps>
+  <Step title="操作员访谈">
+    Soundwave 进行一次结构化访谈：目标范围、威胁模型、授权技术、时间约束与成功标准。
+  </Step>
+  <Step title="文档生成">
+    根据访谈，Soundwave 生成完整的交战材料——RoE、ConOps、冲突消解计划与 OPPLAN。
+  </Step>
+  <Step title="OPPLAN 目标">
+    每个 OPPLAN 目标都带有 MITRE ATT&CK 技术 ID、杀伤链阶段与验收标准，直接喂给自主执行循环。
+  </Step>
+  <Step title="RoE 强制执行">
+    交战规则在自主循环的每一轮迭代中都被强制执行。Agent 无法在既定边界之外行动。
+  </Step>
+</Steps>
+
+## OPPLAN 结构
+
+OPPLAN 是驱动自主执行的核心文档。每个目标包含：
+
+```text
+Objective: 攻陷对外暴露的 Web 应用
+Phase: Initial Access
+MITRE ATT&CK: T1190 (Exploit Public-Facing Application)
+Acceptance Criteria: 在 Web 服务器上取得远程代码执行
+Dependencies: 侦察目标已完成
+Status: PENDING
+```
+
+目标通过状态流转被追踪：`PENDING` → `IN_PROGRESS` → `PASSED` / `BLOCKED`。编排器管理依赖关系，并根据结果调整攻击路径。
+
+<Aside type="tip" title="Plan 模式">
+  每次 Red 交战都从操作员批准的目标与 RoE 开始。可选的 Plan 模式会在只读 RoE 之外加入 Soundwave 的讨论与七份规划文档；执行编排器持有 OPPLAN，Red 并不强制需要 Plan。
+</Aside>
+
+<CardGrid>
+  <Card title="OPPLAN 系统" icon="ph:tree-structure">
+    把威胁画像变成可执行目标清单的结构化作战计划。见 [OPPLAN 系统](/features/opplan-system)。
+  </Card>
+  <Card title="自主执行" icon="ph:play-circle">
+    编排器如何调度并派发 OPPLAN 目标，在全新上下文中执行杀伤链。
+  </Card>
+</CardGrid>

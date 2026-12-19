@@ -1,0 +1,105 @@
+---
+title: 开发者环境
+description: 为参与 Decepticon 贡献搭建本地开发环境。
+sidebar:
+  order: 2
+---
+
+## 前置条件
+
+- [Docker](https://docs.docker.com/get-docker/) 与 Docker Compose v2
+- [Git](https://git-scm.com/)
+- （可选）[uv](https://github.com/astral-sh/uv)，用于本地 lint 与类型检查
+
+## 克隆并启动
+
+```bash
+git clone https://github.com/BitterSecurity/Decepticon.git
+cd Decepticon
+```
+
+用热重载启动开发环境：
+
+```bash
+# 终端 1 — 启动带文件监听的服务器
+make dev
+
+# 终端 2 — 打开交互式 CLI
+make cli
+```
+
+<Aside type="note">
+  开发环境运行在与生产**相同的 Docker 容器**中。源码改动通过 `docker compose watch` 自动同步进容器——无需手动重新构建。
+</Aside>
+
+## Make 目标
+
+| 命令 | 描述 |
+| --- | --- |
+| `make dev` | 构建镜像并带热重载启动（`docker compose watch`） |
+| `make cli` | 打开交互式 CLI（在另一个终端运行） |
+| `make start` | 后台启动，类生产（无热重载） |
+| `make stop` | 停止所有服务 |
+| `make test` | 在容器内运行 `pytest` |
+| `make lint` | 本地运行 linter + 类型检查（需要 `uv sync --dev`） |
+| `make help` | 显示所有可用 Makefile 目标 |
+| `make dogfood` | 在本地代码上走完整 OSS 用户体验（启动器 → onboard → CLI） |
+
+## 项目结构
+
+```text
+Decepticon/
+├── decepticon/             # 核心 Python 包（LangGraph 智能体）
+│   ├── agents/             # 16 个专家智能体定义 + 系统提示词
+│   ├── core/               # Schema（RoE、ConOps、OPPLAN）、交战生命周期、配置
+│   ├── llm/                # 模型画像、供应商路由、LLM 工厂
+│   ├── middleware/         # OPPLAN、Skills、EngagementContext、Filesystem、SubAgent 中间件
+│   ├── sandbox_kernel/     # 沙箱侧守护进程、任务、tmux 会话管理器
+│   ├── sandbox_server/     # 沙箱侧 HTTP 服务器（FastAPI）
+│   ├── tools/              # bash、research（Neo4j/CVE）、reversing、ad、cloud、web、contracts
+│   └── backends/           # Docker / HTTP 沙箱后端
+├── skills/                 # 技能库（18 个分类：按智能体 + shared + benchmark）
+├── clients/
+│   ├── cli/                # React 19 + Ink 终端 UI（TypeScript）
+│   ├── web/                # Next.js 16 Web 仪表盘（TypeScript、Prisma）
+│   ├── launcher/           # Go CLI 启动器（Cobra + Charmbracelet Huh v2）
+│   └── shared/             # 共享 TypeScript 包
+├── containers/             # Dockerfile（sandbox、cli、web、langgraph、litellm、c2-sliver）
+├── config/                 # LiteLLM 代理配置（litellm.yaml）
+├── benchmark/              # CTF 评估框架（xbow validation-benchmarks）
+├── scripts/                # 安装与启动脚本
+├── tests/                  # pytest 套件
+├── docker-compose.yml      # 基础设施定义
+├── langgraph.json          # 19 个图入口（decepticon 编排器 + soundwave 规划器 + 17 个专家）
+└── Makefile                # 开发工作流命令
+```
+
+## 热重载
+
+`make dev` 使用 `docker compose watch` 监听源码文件。当你编辑代码时：
+
+1. 改动自动同步进正在运行的容器。
+2. 受影响的服务用新代码重启。
+3. 无需手动 `docker compose build` 或重启。
+
+这在保持与生产完全相同的 Docker 环境的同时，提供了最快的开发循环。
+
+## 运行测试
+
+```bash
+# 在容器内运行完整测试套件
+make test
+
+# 本地 lint（需要 uv）
+uv sync --dev
+make lint
+```
+
+<CardGrid>
+  <Card title="贡献指南" icon="ph:git-pull-request">
+    了解贡献流程——分支、提交与 Pull Request。
+  </Card>
+  <Card title="中间件栈" icon="ph:stack">
+    理解你将要改动的中间件层。
+  </Card>
+</CardGrid>

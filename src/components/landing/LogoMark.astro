@@ -1,0 +1,38 @@
+---
+interface Props {
+  class?: string;
+}
+const { class: cls = "w-9 h-9" } = Astro.props;
+---
+
+<svg viewBox="0 0 40 40" class={cls} aria-hidden="true">
+  <defs>
+    <linearGradient id="dc-logo-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff5c78" />
+      <stop offset="1" stop-color="#a80f2c" />
+    </linearGradient>
+  </defs>
+  <rect
+    x="0.75"
+    y="0.75"
+    width="38.5"
+    height="38.5"
+    rx="10"
+    fill="#0e0e15"
+    stroke="rgba(255,42,77,0.35)"
+  />
+  <path
+    d="M20 5.5 31.5 11.5V21.5L20 34 8.5 21.5V11.5Z"
+    fill="none"
+    stroke="url(#dc-logo-grad)"
+    stroke-width="1.5"></path>
+  <path d="M12.6 17.3 18.7 14.6 18 20.4Z" fill="#ff2a4d"></path>
+  <path d="M27.4 17.3 21.3 14.6 22 20.4Z" fill="#ff2a4d"></path>
+  <path
+    d="M13.8 25 20 28.7 26.2 25"
+    fill="none"
+    stroke="url(#dc-logo-grad)"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"></path>
+</svg>

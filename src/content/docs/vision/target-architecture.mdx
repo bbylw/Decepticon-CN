@@ -1,0 +1,91 @@
+---
+title: 目标架构
+description: Decepticon 现在在哪里——已落地的多智能体混合架构，以及下一步走向何方。
+sidebar:
+  order: 4
+---
+
+本页描述**可安装的 Python 运行时**的多智能体架构。这次重构已经落地。它不是 Rust 移植，也不是 Quantum Agent 切换——那些是 [路线图](/introduction/roadmap) 上的前两项。
+
+<Aside type="note">
+  下面“已发布”的章节描述的是可安装的 Python 运行时。产品优先级以 [路线图](/introduction/roadmap) 为准；该顺序是线性的，并不构成发布承诺。
+</Aside>
+
+## 我们解决了什么
+
+最初的单体 Agent 设计撞上了三块结构性天花板：
+
+- **上下文窗口饱和**——一个 Agent 同时兼顾侦察、利用与后渗透，在完成一次严肃交战之前就耗尽了上下文。
+- **缺乏专业化**——通才在每个阶段都只能做出浅层决策。
+- **记忆绑定会话**——每次运行结束后知识就消失，什么也带不走。
+
+Decepticon 当前的架构明确地逐项补上了这些缺口。
+
+## 多智能体混合架构（已发布）
+
+单一编排器（`decepticon`）负责规划交战，并通过 SubAgent 中间件派发**全新上下文的专家子智能体**。每个专家只收到它需要的那部分状态，并在退出前把发现写回知识图谱与磁盘。
+
+<CardGrid>
+  <Card title="编排器" icon="ph:tree-structure">
+    `decepticon`（红队总协调器）、`vulnresearch`（五阶段漏洞管线）、`soundwave`（独立交战规划器，生成 RoE、ConOps、OPPLAN）。
+  </Card>
+  <Card title="专家名单" icon="ph:users-three">
+    Recon、Exploit、Post-Exploit、AD Operator、Cloud Hunter、Contract Auditor、Reverser、Analyst，以及面向细分领域的扩展操作员（phisher、mobile、wireless、IoT、ICS、forensicator、supply-chain、OSINT）。
+  </Card>
+  <Card title="漏洞研究管线" icon="ph:flask">
+    Scanner → Detector → Verifier → Patcher → Exploiter。Patcher 写出修复，Exploiter 再尝试打破它。状态通过知识图谱传递，而不是上下文。
+  </Card>
+  <Card title="插件包" icon="ph:puzzle-piece">
+    标准包随 OSS 发布；额外能力（vulnresearch、SaaS、第三方插件）通过入口点挂载，无需分叉核心。
+  </Card>
+</CardGrid>
+
+### 混合工具集成
+
+每个专家都把**经过验证的安全工具**与 LLM 推理编排在一起：
+
+- **Agent 决定**：部署哪个工具、何时部署、如何解读结果。
+- **工具执行**：nmap、BloodHound、Slither、Sliver、sqlmap、Ghidra——成熟的技术以机械精度处理结构化工作。
+- **Agent 适应**：根据工具输出调整、推理下一步，并把动作串联为连贯的攻击序列。
+
+这不是“AI 取代一切”，而是 **AI 作为战略家，工具作为专家**。
+
+## 隐蔽优先的执行架构（已发布）
+
+Decepticon 是红队 Agent——隐蔽本身就是架构。红队测试的意义不止于发现漏洞：蓝队能否发现入侵？响应有多快？漏了什么、为什么漏？如果测试工具大张旗鼓地宣告自己，这些问题就无从回答。
+
+已发布的执行路径映射真实对手的行为：
+
+- **沙箱执行** — 所有 bash 都流经隔离的 `sandbox-net` Docker 网络上持久的、由 tmux 支撑的 Kali 沙箱。编排器只通过 Docker Socket 抵达沙箱，绝不经过网络。管理流量永远不会跨入作战区。
+- **动态基础设施** — 重型工作负载（Sliver C2、BloodHound、未来的 Havoc / Mythic）默认不启动。Agent 调用 `ops_start("c2-sliver")`，每用户的 **opscontrol 守护进程**通过 Compose profile 按需拉起。见 [动态基础设施](/features/dynamic-infrastructure)。
+- **基于 C2 的通信** — 当行动需要时，Agent 像人类操作员一样通过 Sliver C2 beacon 下发命令，维持真实威胁行为者使用的加密隐蔽通道。
+
+## 作为共享记忆的知识图谱（已发布）
+
+跨会话记忆由 **Neo4j 知识图谱**解决，由 `KGMiddleware` 持有。专家调用显式的 `kg_record` / `kg_ingest` 工具；中间件强制交战范围隔离，使两个并行交战绝不会相互污染。
+
+- **发现持久化**：vulnresearch 的第 4 阶段可以读取第 1 阶段产出的候选项，而无需共享上下文。
+- **多跳推理**：Analyst 查询图谱，构造跨越多个 Agent 工作的利用链。
+- **交战作用域**：每个节点都带有 `engagement` 标签；在 schema 层通过复合 `(key, engagement)` 唯一性隔离租户。
+
+## 人在回路（已发布）
+
+操作员是最终决策者。在可安装的 Python 运行时上，HITL 中间件接入 LangGraph 原生的中断模式，使 Agent 能在有后果的动作上暂停等待批准：
+
+- **实时可见性**：操作员通过 SSE 观看每次工具调用、它的推理以及 Agent 的下一步计划。
+- **随时干预**：暂停评估、重定向策略、推翻特定决策，或提供塑造后续行为的反馈。
+- **审批门**：触及生产环境或影响半径大的动作会在执行前询问。
+
+<Aside type="note">
+  人类不是每一轮都在掌舵——他们是注视战场的指挥官，在判断与经验最被需要时随时介入。
+</Aside>
+
+## 下一步
+
+产品优先级是线性的。状态以及这个顺序取代的内容见 [路线图](/introduction/roadmap)。
+
+1. **移植 Decepticon 到 Rust** — 需显式启用的源码预览，不是安装器默认项。
+2. **迁移到 Quantum Agent** — 与 Rust 移植同一次切换，是 v3.0.0 对等门槛，而不是之后的二次重写。
+3. **发布桌面应用** — Tauri 工作壳已存在，尚未发布。
+4. **发布移动应用** — 公开仓库中尚未开始。
+5. **整合 Decepticon 与 AutoBot** — 非人类的、AI 原生的安全系统，机制是持续的攻防交互，不是当前产品模式。

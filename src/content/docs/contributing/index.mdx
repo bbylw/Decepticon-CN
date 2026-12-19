@@ -1,0 +1,105 @@
+---
+title: 贡献指南
+description: 如何为 Decepticon 贡献——代码、技能、文档与社区。
+sidebar:
+  order: 1
+  group:
+    label: 参与贡献
+---
+
+## 欢迎贡献
+
+无论你是安全研究员、AI 工程师，还是只是关心如何让防御变得更好的人——这里都有你的位置。
+
+## 贡献方式
+
+<CardGrid>
+  <Card title="代码" icon="ph:code">
+    Agent 改进、工具集成、基础设施增强、bug 修复与测试覆盖。
+  </Card>
+  <Card title="技能" icon="ph:books">
+    为技能库添加新的进攻技术——打上 MITRE ATT&CK ID 标签并按杀伤链阶段组织。
+  </Card>
+  <Card title="文档" icon="ph:note-pencil">
+    改进文档、撰写教程、添加示例，或翻译为新语言。
+  </Card>
+  <Card title="社区" icon="ph:chat-circle-dots">
+    在 Discord 回答问题、分享交战模式、报告 bug 或讨论新特性。
+  </Card>
+</CardGrid>
+
+## 贡献流程
+
+<Steps>
+  <Step title="Fork 仓库">
+    Fork [Decepticon 仓库](https://github.com/BitterSecurity/Decepticon) 到你的 GitHub 账号。
+  </Step>
+  <Step title="创建特性分支">
+    从 `main` 拉出带描述性名称的分支：
+
+    ```bash
+    git checkout -b feature/add-kerberoasting-skill
+    ```
+  </Step>
+  <Step title="开发">
+    参照 [开发者环境](/contributing/developer-setup) 进行修改，然后运行测试：
+
+    ```bash
+    make test
+    make lint
+    ```
+  </Step>
+  <Step title="按 Conventional Commits 提交">
+    Decepticon 遵循 [Conventional Commits](https://www.conventionalcommits.org/) 格式：`type(scope): subject`。常见 type：`feat`、`fix`、`docs`、`refactor`、`test`、`chore`。正文要解释*为什么*，而不只是*做了什么*。
+
+    ```text
+    feat(agents): add Cloud Hunter skill for AWS metadata abuse
+    fix(opplan): resolve dependency cycle in objective_expand
+    docs(features): document the offensive vaccine pipeline
+    ```
+  </Step>
+  <Step title="发起 Pull Request">
+    推送分支并向 `main` 发起 PR，描述你的改动做了什么、为什么。
+  </Step>
+</Steps>
+
+<Aside type="tip" title="首次贡献者">
+  第一次提交 PR？在投入大量时间之前，请先用你自己的话在 [Discussions 的 vouch-request 分类](https://github.com/BitterSecurity/Decepticon/discussions/new?category=vouch-request) 申请担保，并在获得批准后再发起 PR（包括草稿 PR）。
+</Aside>
+
+## 技能贡献
+
+向技能库添加新技能是最有价值的贡献之一。每个技能应包含：
+
+- **Frontmatter** — 名称、描述、MITRE ATT&CK 技术 ID、杀伤链阶段、所需工具
+- **内容** — 逐步的技术执行、命令示例、预期输出
+- **检测备注** — 防御方如何检测这项技术（为防御进化愿景提供输入）
+- **前提条件** — 需要什么访问权限或条件
+
+## 代码风格
+
+- 遵循代码库中的现有模式
+- 提交前运行 `make lint`
+- 为新功能包含测试
+- 在注释中记录非显而易见的设计决策
+
+## 社区
+
+<CardGrid>
+  <Card title="Discord" icon="ph:discord-logo">
+    提问、分享技术、与团队建立联系。
+  </Card>
+  <Card title="GitHub Issues" icon="ph:bug">
+    报告 bug、请求功能、跟踪路线图。
+  </Card>
+  <Card title="GitHub Discussions" icon="ph:chats">
+    关于架构、策略与想法的长篇讨论。
+  </Card>
+  <Card title="开发者环境" icon="ph:code">
+    本地开发环境搭建与 Make 目标。
+  </Card>
+</CardGrid>
+
+## 许可证
+
+Decepticon 基于 [Apache-2.0](https://github.com/BitterSecurity/Decepticon/blob/main/LICENSE) 许可。贡献即表示你同意你的贡献以相同条款授权。

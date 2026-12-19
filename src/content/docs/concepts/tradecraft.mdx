@@ -1,0 +1,88 @@
+---
+title: 战术与 OPSEC
+description: 自主红队行动的 DO 与 DON'T 原则——被编码进 Decepticon 的中间件。
+sidebar:
+  order: 5
+---
+
+**战术（Tradecraft）** 是间谍活动中的技术与程序，在红队语境下与 TTP 同义。**OPSEC（作战安全）** 是识别关键信息、并控制你的行动是否会被对手（在我们的场景中是蓝队）观察到的纪律。
+
+Decepticon 不把战术当作事后补丁。下面的 DO 与 DON'T 原则被编码进 Agent 中间件、技能默认值与 bash 工具的提示符检测中——因此 Agent 默认就会像一名称职的人类红队员那样行动。
+
+## DO（应该做）
+
+<CardGrid>
+  <Card title="记录一切" icon="ph:note-pencil">
+    每条命令、每份输出、每条发现——带交战标签与时间戳写入 PostgreSQL。没有静默动作。
+  </Card>
+  <Card title="执行前先查技能" icon="ph:books">
+    SKILL-FIRST 规则：Agent 在命中触发条件时必须先加载相关技能。技能内联携带战术警告。
+  </Card>
+  <Card title="理解工具工件" icon="ph:footprints">
+    每个技能都记录工具会留下什么工件——注册表键、日志条目、父进程异常——让 OPSEC 权衡显式可见。
+  </Card>
+  <Card title="最小化 C2 回连" icon="ph:cell-signal-low">
+    按暴露风险分层 C2：持久化用长途回连，活跃目标用短途，交互式只在需要时使用。
+  </Card>
+  <Card title="访问后保持态势感知" icon="ph:binoculars">
+    每次初始访问或横向移动之后，先做轻量枚举再制造噪音。在惊动主机之前先了解它。
+  </Card>
+  <Card title="内置优先于二进制" icon="ph:puzzle-piece">
+    优先使用 PowerShell、bash 与系统工具，而不是投放二进制文件。工件更少，EDR 信号更少。
+  </Card>
+</CardGrid>
+
+## DON'T（不应该做）
+
+<CardGrid>
+  <Card title="不要在目标上使用未经验证的工具" icon="ph:flask">
+    Decepticon 的技能只引用在沙箱中验证过的工具。新奇二进制文件是一个等待发生的 OPSEC 失败。
+  </Card>
+  <Card title="不要使用未加密的 C2" icon="ph:lock-key">
+    Sliver 通道默认使用 mTLS、HTTPS 或 DNS。在每个 Decepticon 画像中，明文 C2 默认被禁止。
+  </Card>
+  <Card title="不要从非标准路径执行" icon="ph:folder-simple">
+    谨慎投放至 `%TEMP%` 或不可写系统目录——那是防御方最先查看的路径。技能会引导到预期位置。
+  </Card>
+  <Card title="不要外泄 PII / HIPAA / PCI 数据" icon="ph:shield-warning">
+    EngagementContext 中间件拒绝会外泄受监管数据的目标。访问证明不等于外泄证明。
+  </Card>
+  <Card title="不要跳过冲突消解通话" icon="ph:phone-x">
+    如果操作员暂停了交战，Agent 停止调度新目标。冲突消解优先于推进惯性。
+  </Card>
+  <Card title="不要在 RoE 之外行动" icon="ph:prohibit">
+    EngagementContextMiddleware 每轮都对照 RoE 检查。越界动作是被拒绝，而不是被警告。
+  </Card>
+</CardGrid>
+
+## 战术如何被编码
+
+这些原则不是口号——它们就是中间件。
+
+| 原则 | 强制机制 |
+| --- | --- |
+| 记录一切 | 所有工具调用经 bash 工具的一级捕获持久化，再写入 PostgreSQL |
+| RoE 合规 | `EngagementContextMiddleware` 在每次 LLM 调用时注入 RoE / ConOps，并拒绝越界动作 |
+| OPSEC 默认值 | 技能 frontmatter 的 `metadata.opsec_level` 告知编排器每个动作的风险层级 |
+| C2 层级纪律 | OPPLAN 目标携带 `c2_tier`（`INTERACTIVE`、`SHORT_HAUL`、`LONG_HAUL`），编排器强制执行 |
+| 内置优先 | 默认加载 `shared/opsec` 技能，引导 Agent 使用 LOLBins 与系统工具 |
+| 冲突消解 | CLI 暂停原语停止新目标调度，但不拆除会话 |
+
+## 战术与威胁画像
+
+战术不是通用的——它是画像特定的。AUTOBANK 的战术是又快又吵（经济动机、一锤子买卖）；CYBERSNAKE 的则是缓慢耐心（间谍活动）。Decepticon 强制执行的是*活跃画像的*战术，而不是抽象的理想。
+
+当编排器调度一个目标时，它会问：*“我们画像中的威胁行为者会这样做吗？会以这种方式、这个节奏吗？”* 如果答案是否定的，目标会被重新表述或拒绝。
+
+<Aside type="tip">
+  DO/DON'T 分类法改编自 [redteam.guide 的战术页面](https://redteam.guide/docs/Planning/red-team-tradecraft/)。Decepticon 的贡献是强制——把原则从检查清单搬进运行时中间件。
+</Aside>
+
+<CardGrid>
+  <Card title="OPPLAN 系统" icon="ph:list-checks">
+    OPPLAN 目标如何把战术约束带入 Agent 执行。
+  </Card>
+  <Card title="中间件栈" icon="ph:stack">
+    每个 Decepticon 智能体共享的横切中间件层。
+  </Card>
+</CardGrid>

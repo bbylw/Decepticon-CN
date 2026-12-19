@@ -1,0 +1,93 @@
+---
+title: MITRE ATT&CK
+description: 战术、技术与程序 —— 真实威胁、Decepticon 与蓝队之间的共享词汇。
+sidebar:
+  order: 3
+---
+
+MITRE 的 [Adversarial Tactics, Techniques, and Common Knowledge (ATT&CK)](https://attack.mitre.org/) 是一个精选的网络对手行为知识库，按对手生命周期阶段与其针对的平台组织。Decepticon 把 ATT&CK 当作威胁画像、OPPLAN 目标、技能与发现之间的连接组织。
+
+## TTP 层级
+
+ATT&CK 建立在三层结构之上。Decepticon 一致地采用这套术语——智能体、技能与发现都引用同一套标识符。
+
+<CardGrid>
+  <Card title="战术（Tactics）" icon="ph:flag">
+    威胁在行动中可能追求的战术*目标*。例如：初始访问（TA0001）、执行（TA0002）、持久化（TA0003）、提权（TA0004）。
+  </Card>
+  <Card title="技术（Techniques）" icon="ph:wrench">
+    威胁为达成战术目标所采取的*行动*。例如：T1566 钓鱼、T1059 命令与脚本解释器、T1078 有效账号。
+  </Card>
+  <Card title="程序（Procedures）" icon="ph:list-checks">
+    在特定环境中执行某项技术所需的*技术步骤*。程序是具体的命令、脚本与工具调用。
+  </Card>
+</CardGrid>
+
+## ATT&CK 在 Decepticon 中的位置
+
+ATT&CK 不只是元数据——它是 Decepticon 智能体推理时使用的类型系统。
+
+| 载体 | ATT&CK 的用途 |
+| --- | --- |
+| **威胁画像** | 画像列出在范围内的技术；Decepticon 拒绝画像外的动作。 |
+| **OPPLAN 目标** | 每个目标携带一个或多个 T-ID 的 `mitre_attack` 字段。 |
+| **技能** | 技能 frontmatter 包含 `mitre_attack: T1590, T1591, ...` —— 用于过滤与触发匹配。 |
+| **ConOps** | “记录在案对手”章节枚举该威胁已知使用的技术。 |
+| **发现** | Decepticon 产出的每条发现都标记了所用技术与由此得到的证据。 |
+| **防御简报**（规划中） | 未来的防御组件会把每个进攻动作映射到相应的检测或缓解技术。目前操作员从 Vulnresearch 管线产物（`Detector` 规则、`Patcher` 补丁）手工整理简报。 |
+
+## 技能 frontmatter 示例
+
+Decepticon 技能携带 ATT&CK 元数据，编排器据此只为活跃交战加载正确的技能：
+
+```yaml
+---
+name: passive-recon
+description: "在不接触目标的情况下收集情报时使用"
+allowed-tools: Bash Read Write
+metadata:
+  subdomain: reconnaissance
+  tags: passive, dns, subdomain-enum, whois, ct-logs
+  mitre_attack: T1590, T1591, T1592
+---
+```
+
+当威胁画像把 `T1590` 列为范围内技术时，这个技能就可用；当操作员切换到不包含它的画像时，该技能会被排除在 Agent 工作集之外。
+
+## ATT&CK 矩阵覆盖
+
+Decepticon 的技能库覆盖经典攻击生命周期：
+
+| 战术 | Decepticon 覆盖 |
+| --- | --- |
+| 侦察 | 被动侦察（OSINT、CT 日志、DNS）、主动侦察（端口扫描、服务枚举） |
+| 资源开发 | 通过 Sliver C2 生成植入体 |
+| 初始访问 | Web 利用、AD 初始访问、钓鱼载荷生成 |
+| 执行 | 通过交互式沙箱执行 Bash、PowerShell 与脚本 |
+| 持久化 | 服务劫持、计划任务、WMI（由 Post-Exploit 执行） |
+| 权限提升 | 本地提权、域提权（AD Operator） |
+| 防御规避 | OPSEC 技能集、AMSI/ETW 感知、日志规避 |
+| 凭据访问 | Kerberoasting、LSASS dump、云密钥提取 |
+| 发现 | 内网侦察、AD 枚举、云元数据滥用 |
+| 横向移动 | Pass-the-hash、RDP、SSH 跳板、云会话窃取 |
+| 收集 | 敏感数据发现、屏幕截图 |
+| 命令与控制 | Sliver mTLS / HTTPS / DNS 通道、分层回连 |
+| 数据外泄 | DNS 隧道、Web 上传、C2 通道外泄 |
+| 影响 | 已建模但受 RoE 约束——仅限影响证明 |
+
+## ATT&CK Navigator 导出
+
+Decepticon 会为每次交战输出一份兼容 ATT&CK Navigator 的 JSON 图层，精确列出使用了哪些技术、哪些产出了发现。该文件成为交战交付物的一部分——蓝队可以把它叠加在自己的检测覆盖上，找出空白。
+
+<Aside type="tip">
+  TTP 层级直接来自 MITRE：*战术*是目标，*技术*是行动，*程序*是具体步骤。Decepticon 智能体被训练精确使用这些术语，绝不混用。
+</Aside>
+
+<CardGrid>
+  <Card title="技能系统" icon="ph:books">
+    渐进披露技能加载器如何按 ATT&CK 技术交集过滤。
+  </Card>
+  <Card title="威胁仿真" icon="ph:user-focus">
+    威胁画像如何约束 OPPLAN 目标、技能与 C2 通道。
+  </Card>
+</CardGrid>

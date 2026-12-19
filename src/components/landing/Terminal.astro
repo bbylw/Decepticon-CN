@@ -1,0 +1,192 @@
+---
+// Simulated CLI session — lines are rendered by a small inline script.
+---
+
+<div class="relative" data-dc-terminal>
+  <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-dc-red/10 blur-3xl"></div>
+  <div
+    class="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a10]/95 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur"
+  >
+    <div
+      class="flex items-center justify-between border-b border-white/10 bg-white/[0.02] px-4 py-3"
+    >
+      <div class="flex items-center gap-2">
+        <span class="size-2.5 rounded-full bg-dc-red/80"></span>
+        <span class="size-2.5 rounded-full bg-dc-amber/70"></span>
+        <span class="size-2.5 rounded-full bg-dc-mint/70"></span>
+      </div>
+      <span class="font-mono text-[11px] tracking-wider text-dc-fog-4">
+        decepticon — op-7f3a — 118×34
+      </span>
+      <span
+        class="rounded border border-dc-red/30 bg-dc-red/10 px-1.5 py-0.5 font-mono text-[10px] text-dc-red-2"
+      >
+        CLI
+      </span>
+    </div>
+
+    <div class="relative">
+      <div
+        class="pointer-events-none absolute inset-x-0 top-0 h-px animate-dc-scan bg-gradient-to-r from-transparent via-dc-red/70 to-transparent"
+      >
+      </div>
+      <pre
+        class="h-[430px] overflow-hidden px-4 py-4 font-mono text-[12px] leading-[1.72] sm:text-[12.5px] whitespace-pre-wrap"
+      ><code data-dc-term-lines></code></pre>
+    </div>
+
+    <div
+      class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/10 bg-white/[0.02] px-4 py-2.5 font-mono text-[10.5px] text-dc-fog-4"
+    >
+      <span><span class="text-dc-fog-4">AGENT</span> <span class="text-dc-fog-2">decepticon</span></span>
+      <span><span class="text-dc-fog-4">PROFILE</span> <span class="text-dc-fog-2">eco</span></span>
+      <span><span class="text-dc-fog-4">NET</span> <span class="text-dc-red-2">sandbox-net</span></span>
+      <span class="ml-auto inline-flex items-center gap-1.5">
+        <span class="relative flex size-1.5">
+          <span class="absolute inline-flex size-full animate-dc-ping rounded-full bg-dc-mint"
+          ></span>
+          <span class="relative inline-flex size-1.5 rounded-full bg-dc-mint"></span>
+        </span>
+        <span class="text-dc-fog-2">streaming</span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+  type Tone = "cmd" | "dim" | "text" | "ok" | "warn" | "tag" | "blank";
+
+  const script: { tone: Tone; text: string; suffix?: string }[] = [
+    { tone: "cmd", text: "$ decepticon" },
+    { tone: "dim", text: "启动核心栈 · postgres · neo4j · litellm · skillogy · kali" },
+    { tone: "text", text: "▸ 已载入交战 op-7f3a — RoE 已批准 · 威胁画像 AUTOBANK" },
+    { tone: "blank", text: "" },
+    { tone: "tag", text: "OPPLAN  12 个目标 · 依赖已解析 · 等待执行" },
+    { tone: "ok", text: "[obj-001] RECON · 侦察", suffix: "PASSED" },
+    { tone: "text", text: "  bash(nmap -p- -A 10.0.2.4 -oN scan.txt, background=true)" },
+    { tone: "dim", text: "  ↳ 后台会话 scan-1 已启动，不阻塞当前回合" },
+    { tone: "dim", text: "  ⟨system-reminder⟩ scan-1 完成 · 21/tcp vsftpd 2.3.4 · 80/tcp http" },
+    { tone: "ok", text: "[obj-002] INITIAL_ACCESS · Exploit vsftpd 2.3.4", suffix: "PASSED" },
+    { tone: "text", text: "  msf6 > use exploit/unix/ftp/vsftpd_234_backdoor" },
+    { tone: "dim", text: "  ↳ 检测到提示符 msf6 >，自动发送后续命令 · 获得 shell" },
+    { tone: "text", text: '  ops_start("c2-sliver") → state: starting' },
+    { tone: "ok", text: "  ⟨system-reminder⟩ workload c2-sliver is now running" },
+    { tone: "blank", text: "" },
+    { tone: "tag", text: "STAY IN  Sliver C2 · 分层回连 SHORT_HAUL" },
+    { tone: "text", text: "  sliver > sessions" },
+    { tone: "dim", text: "  ↳ 2 个 beacon 在线 · 凭据收集已入队" },
+    { tone: "warn", text: "[obj-003] ACT · 横向移动", suffix: "等待审批" },
+    { tone: "text", text: "  kg_record(observations) → Host 4 · Vuln 1 · Credential 2" },
+    { tone: "ok", text: "  图谱已更新 · 发现已落盘至 /workspace/op-7f3a" },
+  ];
+
+  const toneClass: Record<Tone, string> = {
+    cmd: "text-white",
+    dim: "text-dc-fog-4",
+    text: "text-dc-fog-2",
+    ok: "text-dc-mint",
+    warn: "text-dc-amber",
+    tag: "text-dc-red-2",
+    blank: "",
+  };
+
+  const suffixClass: Record<Tone, string> = {
+    cmd: "text-dc-fog-3",
+    dim: "text-dc-fog-4",
+    text: "text-dc-red-2",
+    ok: "border-dc-mint/40 bg-dc-mint/10 text-dc-mint",
+    warn: "border-dc-amber/40 bg-dc-amber/10 text-dc-amber",
+    tag: "text-dc-fog-3",
+    blank: "",
+  };
+
+  function escapeHtml(s: string) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function lineHtml(line: { tone: Tone; text: string; suffix?: string }) {
+    const suffix = line.suffix
+      ? ` <span class="rounded border px-1.5 py-px text-[10px] tracking-wider ${suffixClass[line.tone]}">${escapeHtml(line.suffix)}</span>`
+      : "";
+    return `<div class="flex flex-wrap items-baseline gap-x-2 ${toneClass[line.tone]}"><span>${escapeHtml(line.text)}</span>${suffix}</div>`;
+  }
+
+  function initTerminal(root: HTMLElement) {
+    if (root.dataset.dcInit === "1") return;
+    root.dataset.dcInit = "1";
+    const out = root.querySelector("[data-dc-term-lines]") as HTMLElement | null;
+    if (!out) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (reduced) {
+      out.innerHTML =
+        script.map(lineHtml).join("") +
+        `<div class="text-dc-fog-3"><span class="text-dc-red">›</span></div>`;
+      return;
+    }
+
+    let lineIndex = 0;
+    let typed = 0;
+    let timer: number | undefined;
+    let visibleHtml = "";
+
+    const cursor = '<span class="ml-0.5 inline-block h-[1.05em] w-[7px] translate-y-[2px] animate-dc-blink bg-dc-red"></span>';
+
+    const render = () => {
+      const current = script[Math.min(lineIndex, script.length - 1)];
+      if (lineIndex >= script.length) {
+        out.innerHTML =
+          visibleHtml +
+          `<div class="flex items-baseline text-dc-fog-3"><span class="text-dc-red">›</span>${cursor}</div>`;
+        timer = window.setTimeout(() => {
+          lineIndex = 0;
+          typed = 0;
+          visibleHtml = "";
+          render();
+        }, 9000);
+        return;
+      }
+      const isTyping = current.tone === "cmd";
+      const shown = isTyping ? current.text.slice(0, typed) : current.text;
+      const suffix =
+        current.suffix && !isTyping
+          ? ` <span class="rounded border px-1.5 py-px text-[10px] tracking-wider ${suffixClass[current.tone]}">${escapeHtml(current.suffix)}</span>`
+          : "";
+      out.innerHTML =
+        visibleHtml +
+        `<div class="flex flex-wrap items-baseline gap-x-2 ${toneClass[current.tone]}"><span>${escapeHtml(shown)}</span>${suffix}${cursor}</div>`;
+
+      if (isTyping && typed < current.text.length) {
+        typed += 1;
+        timer = window.setTimeout(render, 40);
+        return;
+      }
+      if (isTyping) {
+        timer = window.setTimeout(next, 260);
+        return;
+      }
+      timer = window.setTimeout(next, current.tone === "blank" ? 90 : 330);
+    };
+
+    const next = () => {
+      const current = script[lineIndex];
+      visibleHtml += lineHtml(current);
+      lineIndex += 1;
+      typed = 0;
+      render();
+    };
+
+    render();
+
+    document.addEventListener("astro:before-swap", () => {
+      if (timer) window.clearTimeout(timer);
+    });
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-dc-terminal]").forEach(initTerminal);
+  }
+
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

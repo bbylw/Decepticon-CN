@@ -1,0 +1,92 @@
+---
+title: C2 集成
+description: Sliver C2 Team Server 集成，用于植入体部署、会话管理与后渗透。
+sidebar:
+  order: 5
+---
+
+## 概览
+
+Decepticon 将 **Sliver C2** 集成为命令控制框架，从而能够进行真正达到对手级别的后渗透：植入体部署、会话管理、凭据收集以及通过 C2 通道的横向移动。
+
+C2 不是事后外挂——它是作战网络架构的核心组件。
+
+## 启用 C2
+
+Sliver C2 通过 Docker Compose profile 激活：
+
+```bash
+COMPOSE_PROFILES=c2-sliver decepticon
+```
+
+这会把 Sliver Team Server 加入作战网络（`sandbox-net`），与 Kali 沙箱以及任何目标基础设施并列。
+
+## 架构
+
+```text
+┌──────────────────────────────────────────────────┐
+│              sandbox-net（作战网络）               │
+│                                                   │
+│  ┌──────────┐  ┌──────────┐  ┌───────────────┐   │
+│  │   Kali   │  │  Sliver  │  │     Target    │   │
+│  │ Sandbox  │←→│ Team Svr │←→│ Infrastructure│   │
+│  └──────────┘  └──────────┘  └───────────────┘   │
+│       ↑                                           │
+│  sliver-client（预装）                            │
+└──────────────────────────────────────────────────┘
+```
+
+<Aside type="note">
+  C2 Team Server 完全运行在作战网络上——与管理基础设施彻底隔离。没有任何 C2 流量跨越网络边界。
+</Aside>
+
+## 能力
+
+### 植入体生成与部署
+
+Agent 针对目标环境生成量身定制的 Sliver 植入体，并通过已建立的访问权限进行部署：
+
+- **平台** — Windows、Linux、macOS
+- **格式** — shellcode、可执行文件、共享库
+- **规避** — 混淆、自定义构建
+
+### C2 通道
+
+支持多种通信通道：
+
+| 通道 | 使用场景 | 隐蔽等级 |
+| --- | --- | --- |
+| **mTLS** | 默认——加密、可靠 | 中 |
+| **HTTPS** | 混入正常 Web 流量 | 高 |
+| **DNS** | 通过 DNS 查询建立隧道 | 极高 |
+
+### 通过 C2 会话进行后渗透
+
+一旦植入体建立会话，后渗透 Agent 便通过它行动：
+
+- **凭据收集** — 从失陷主机导出凭据、令牌与密钥
+- **横向移动** — 通过已建立的 C2 会话跳转到内部系统
+- **内部侦察** — 从内网测绘网络、枚举服务、发现新目标
+- **持久化** — 建立长期访问机制
+
+## 基于 Profile 的配置
+
+C2 框架可以通过 Docker Compose profile 替换。**目前只有 Sliver 已经实现并交付**——profile 系统设计为允许以后接入更多框架（Havoc、Mythic 等），但它们尚不可用：
+
+```bash
+# Sliver C2 —— 目前唯一支持的框架（默认）
+COMPOSE_PROFILES=c2-sliver
+
+# 计划在未来版本提供（尚不可用）：
+# COMPOSE_PROFILES=c2-havoc
+# COMPOSE_PROFILES=c2-mythic
+```
+
+<CardGrid>
+  <Card title="基础设施" icon="ph:graph">
+    了解把 C2 流量与管理面隔离开的隔离网络架构。
+  </Card>
+  <Card title="动态基础设施" icon="ph:cloud-arrow-up">
+    编排器如何通过 ops_start 按需拉起 Sliver 工作负载。
+  </Card>
+</CardGrid>

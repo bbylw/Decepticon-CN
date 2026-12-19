@@ -1,0 +1,113 @@
+---
+import { GITHUB_URL } from "@/data/landing";
+import Icon from "./Icon.astro";
+import LogoMark from "./LogoMark.astro";
+
+const links = [
+  { href: "#features", label: "特性" },
+  { href: "#architecture", label: "架构" },
+  { href: "#agents", label: "智能体" },
+  { href: "#benchmark", label: "基准" },
+  { href: "#quickstart", label: "快速开始" },
+  { href: "#roadmap", label: "路线图" },
+  { href: "/introduction", label: "文档" },
+];
+---
+
+<header
+  data-dc-header
+  class="fixed inset-x-0 top-0 z-50 border-b border-transparent transition-colors duration-300"
+>
+  <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+    <a
+      href="/"
+      data-astro-reload
+      class="group flex items-center gap-2.5"
+      aria-label="Decepticon 首页"
+    >
+      <LogoMark class="w-8 h-8 transition-transform duration-300 group-hover:-rotate-6" />
+      <span class="font-mono text-[15px] font-semibold tracking-[0.14em] text-white">
+        DECEPTICON
+      </span>
+    </a>
+
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="主导航">
+      {
+        links.map((l) => (
+          <a
+            href={l.href}
+            data-astro-reload
+            class="rounded-lg px-3 py-2 text-sm text-dc-fog-2/85 transition hover:bg-white/5 hover:text-white"
+          >
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <a
+        href={GITHUB_URL}
+        target="_blank"
+        rel="noreferrer"
+        class="hidden items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-dc-fog-2 transition hover:border-white/25 hover:text-white sm:inline-flex"
+      >
+        <Icon name="github" class="w-4 h-4" />
+        GitHub
+      </a>
+      <a
+        href="/getting-started"
+        data-astro-reload
+        class="dc-btn-primary hidden items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold sm:inline-flex"
+      >
+        快速开始
+      </a>
+      <button
+        type="button"
+        data-dc-menu-btn
+        class="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.03] text-dc-fog-2 transition hover:text-white lg:hidden cursor-pointer"
+        aria-label="打开菜单"
+        aria-expanded="false"
+      >
+        <Icon name="menu" class="w-5 h-5" data-dc-icon-open />
+        <Icon name="close" class="hidden w-5 h-5" data-dc-icon-close />
+      </button>
+    </div>
+  </div>
+
+  <div
+    data-dc-mobile-menu
+    class="hidden border-t border-white/10 bg-dc-ink/95 px-5 pt-2 pb-5 backdrop-blur-xl lg:hidden"
+  >
+    <nav class="grid gap-1" aria-label="移动导航">
+      {
+        links.map((l) => (
+          <a
+            href={l.href}
+            data-astro-reload
+            class="rounded-lg px-3 py-2.5 text-sm text-dc-fog-2 transition hover:bg-white/5 hover:text-white"
+          >
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+    <div class="mt-3 grid grid-cols-2 gap-2">
+      <a
+        href={GITHUB_URL}
+        target="_blank"
+        rel="noreferrer"
+        class="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs font-medium text-dc-fog-2"
+      >
+        <Icon name="github" class="w-4 h-4" /> GitHub
+      </a>
+      <a
+        href="/getting-started"
+        data-astro-reload
+        class="dc-btn-primary inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-semibold"
+      >
+        快速开始
+      </a>
+    </div>
+  </div>
+</header>

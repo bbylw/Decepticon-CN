@@ -1,0 +1,84 @@
+---
+title: 多模型路由
+description: 由 LiteLLM 驱动的模型路由，支持基于角色的画像与自动回退。
+sidebar:
+  order: 7
+---
+
+## 概览
+
+并非每个 Agent 任务都需要最强大的模型。Decepticon 使用 **LiteLLM** 作为代理层，把不同 Agent 角色路由到不同的模型层级——在成本、速度与能力之间取得平衡。
+
+## 模型画像
+
+三套内置画像面向不同使用场景：
+
+| 画像 | 编排器 | 利用 | 侦察 | 使用场景 |
+| --- | --- | --- | --- | --- |
+| **eco** | Opus 4.7 | Sonnet 4.6 | Haiku 4.5 | 生产——最佳性价比（默认） |
+| **max** | Opus 4.7 | Opus 4.7 | Sonnet 4.6 | 高价值目标——最大能力 |
+| **test** | Haiku 4.5 | Haiku 4.5 | Haiku 4.5 | 开发 / CI——快速迭代 |
+
+跨供应商的完整层级矩阵如下：
+
+| 层级 | Anthropic API | Anthropic OAuth | OpenAI | Google | MiniMax |
+| --- | --- | --- | --- | --- | --- |
+| **HIGH** | claude-opus-4-7 | auth/claude-opus-4-7 | gpt-5.5 | gemini-2.5-pro | MiniMax-M2.5 |
+| **MID** | claude-sonnet-4-6 | auth/claude-sonnet-4-6 | gpt-5.4 | gemini-2.5-flash | MiniMax-M2.5-lightning |
+| **LOW** | claude-haiku-4-5 | auth/claude-haiku-4-5 | gpt-5-nano | gemini-2.5-flash-lite | — |
+
+<Aside type="note">
+  **eco** 画像推荐用于大多数交战。编排器需要深度推理（Opus），但侦察任务用更快、更便宜的模型效果也很好。
+</Aside>
+
+## 基于角色的路由
+
+每个 Agent 角色的认知需求各不相同：
+
+<CardGrid>
+  <Card title="编排器" icon="ph:tree-structure">
+    需要深度推理来进行目标排序、依赖解析与攻击路径调整。路由到能力最强的模型。
+  </Card>
+  <Card title="利用 Agent" icon="ph:bug">
+    需要强大的技术推理来进行漏洞利用与工具操作。路由到中高层级。
+  </Card>
+  <Card title="侦察 Agent" icon="ph:binoculars">
+    处理结构化任务——端口扫描、服务枚举、输出解析。快速模型即可胜任。
+  </Card>
+  <Card title="后渗透 Agent" icon="ph:stairs">
+    通过 C2 会话进行复杂的后渗透。路由方式与利用层级类似。
+  </Card>
+</CardGrid>
+
+## 自动回退
+
+每个层级都有一条跨供应商的回退链。如果主供应商触发限流或发生故障，Decepticon 会无缝切换到链上的下一个供应商：
+
+```text
+HIGH:  Opus 4.7   → GPT-5.5    → Gemini 2.5 Pro    → MiniMax-M2.5
+MID:   Sonnet 4.6 → GPT-5.4    → Gemini 2.5 Flash  → MiniMax-M2.5-lightning
+LOW:   Haiku 4.5  → GPT-5-nano → Gemini 2.5 Flash-Lite
+```
+
+供应商顺序可通过环境变量 `DECEPTICON_AUTH_PRIORITY` 配置（例如 `anthropic_oauth,anthropic_api,openai_api,google_api,minimax_api`）。切换是透明的——无需人工干预，也不会中断行动。
+
+## 供应商支持
+
+任何 LiteLLM 兼容后端都可以使用：
+
+- **Anthropic** — Claude Opus 4.7、Sonnet 4.6、Haiku 4.5（API Key 或 Claude OAuth 订阅）
+- **OpenAI** — GPT-5.5、GPT-5.4、GPT-5-nano
+- **Google** — Gemini 2.5 Pro / Flash / Flash-Lite
+- **MiniMax** — MiniMax-M2.5 与 M2.5-lightning
+- **自托管** — vLLM、Ollama 或任何 OpenAI 兼容端点
+
+通过 `decepticon onboard` 或环境变量配置。详见 [配置](/getting-started/configuration)。
+
+<CardGrid>
+  <Card title="配置" icon="ph:sliders-horizontal">
+    API Key、画像选择与环境变量。
+  </Card>
+  <Card title="基准与评估" icon="ph:chart-bar">
+    新的模型画像在成为默认之前，也需要通过基准运行来验证。
+  </Card>
+</CardGrid>

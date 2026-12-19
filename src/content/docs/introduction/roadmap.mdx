@@ -1,0 +1,44 @@
+---
+title: 路线图
+description: Decepticon 的产品优先级顺序。状态与顺序是两回事。
+sidebar:
+  order: 2
+---
+
+这是产品优先级顺序，它是**线性的**：后一项不会抢在前一项之前发布。
+
+<Aside type="note">
+  下面的“状态”描述的是公开源码的当前状态，而不是发布日期。合入准备工作并不代表下一项已经发布。
+</Aside>
+
+## 1. 将 Decepticon 移植到 Rust
+
+**进行中。** 可安装的 OSS 发行版仍然是 Python CLI 及其 Docker Compose 栈。Rust 运行时是需要显式启用的源码预览，不是安装器的默认项。
+
+## 2. 将 Agent 运行时迁移到 Quantum Agent
+
+与 Rust 移植是同一次切换，而不是在其之后再做一次重写。[Quantum Agent](https://github.com/BitterSecurity/quantum-agent) 是公开的 Rust 图运行时。v3.0.0 的对等门槛记录在 [Decepticon #1254](https://github.com/BitterSecurity/Decepticon/issues/1254)：先与现有 CLI 和本地 Docker 工作流达到可度量的对等，然后才把 Compose 默认运行时从 Python LangGraph 切换过去。默认 Compose 目前仍然使用 Python。
+
+## 3. 发布桌面应用
+
+`clients/desktop` 中已经有一个 Tauri 工作壳，连接本地 Rust 的 `work_server`，但它还没有进入 OSS 安装器。当前 OSS 运行时也还不能从该壳响应接入轮次或授权一次运行，所以它还不是一个已发布产品。
+
+## 4. 发布移动应用
+
+公开仓库中尚未开始：没有 `clients/mobile` 目录，也没有 Bitter Security 旗下的移动端仓库。
+
+## 5. 整合 Decepticon 与 AutoBot
+
+通过整合 [Decepticon](https://github.com/BitterSecurity/Decepticon) 与 [AutoBot](https://github.com/BitterSecurity/AutoBot)，构建一个非人类的、AI 原生的安全系统。它的机制是进化式的：持续的攻防交互，而不是一次性报告。AutoBot 是一个独立的预发布项目；Rust Quantum 服务尚未注册 `autobot` 图（[Decepticon #1301](https://github.com/BitterSecurity/Decepticon/issues/1301)）。这一项始终排在最后——在该注册完成之前，它无法运行在新运行时上。
+
+## 这个顺序取代了哪些说法
+
+以下内容**不是**当前的优先级，即使早期页面曾把它们列为“下一步”：
+
+- 自托管 Web 工作区不会抢在桌面应用之前发布；官网上的站点预览不是 OSS 安装器。
+- 跨交战学习、社区插件注册表、多栈联邦都不在当前路线图中。
+- 已发布的 Vulnresearch 管线不是优先级 5。优先级 5 是 Decepticon 与 AutoBot 系统。[攻击性疫苗管线](/features/offensive-vaccine-pipeline) 中负责闭环防御的那一半仍处于规划阶段，不会插队。
+
+## 今天可以安装什么
+
+[最新 OSS 发行版](https://github.com/BitterSecurity/Decepticon/releases/latest) 是终端 CLI 及其 Docker Compose 栈。Rust、桌面应用与移动应用都不在该安装器中。

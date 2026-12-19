@@ -1,0 +1,87 @@
+---
+title: 中间件栈
+description: 横切关注点——RoE 强制、技能、OPPLAN、缓存——统一应用于每个 Decepticon 智能体。
+sidebar:
+  order: 3
+---
+
+每个 Decepticon 智能体都继承一组中间件栈，处理所有智能体共有的关注点——RoE 强制、技能加载、提示缓存、模型回退、会话摘要。本页记录每一层做什么、为什么存在。
+
+## 为什么用中间件
+
+试图处理一切的整体式 Agent 提示词，最终什么都做不好。Decepticon 把横切关注点分解为可组合的中间件：
+
+- Agent 提示词专注于自己的专长。
+- 所有 Agent 共有的行为（RoE 检查、技能加载）住在同一个地方。
+- 跨供应商兼容性（Anthropic、OpenAI、Google、MiniMax）在提示词之下处理，而不是塞进提示词里。
+
+## 各层
+
+### Skills
+
+`DecepticonSkillsMiddleware`（LangChain `SkillsMiddleware` 的子类）。
+
+- 启动时只加载技能 *frontmatter*（每个技能约 100 token）。
+- 按与活跃威胁画像的 ATT&CK 交集过滤技能。
+- 当 Agent 调用 `read_file()` 时按需加载完整技能正文。
+- 强制执行 **SKILL-FIRST 规则**：Agent 在命中匹配触发条件前必须先加载相关技能。
+
+### Filesystem
+
+`FilesystemMiddlewareNoExecute` — 以交战工作区为边界的沙箱化文件访问。提供针对 `/workspace/{engagement_id}/` 的 `read_file`、`write_file`、`edit_file`、`ls`、`glob`、`grep`。执行被刻意禁用；专家使用专用 `bash` 工具执行命令。
+
+### SubAgent
+
+向编排器暴露 `task()` 工具，让 Decepticon 无需内联提示词即可把工作派发给专家智能体（Recon、Exploit、Analyst……）。SubAgent 输出包裹在 `StreamingRunnable` 中，因此可以流式通过 CLI 与 HTTP API。
+
+### OPPLAN
+
+编排的结构骨架：
+
+- 暴露五个 CRUD 工具——`add_objective`、`get_objective`、`list_objectives`、`update_objective`、`objective_expand`。
+- 在每次 LLM 调用时注入当前 OPPLAN 状态（待处理、进行中、已完成）。
+- 解析依赖——拒绝派发前置目标未完成的目标。
+- 通过 `objective_expand` 支持渗透测试任务树（PTT）。
+
+### EngagementContext
+
+RoE / ConOps 护栏。每一轮迭代，中间件都会注入：
+
+- 活跃的交战规则。
+- 行动概念。
+- 当前威胁画像。
+
+因此 Agent 的推理会持续对照范围与对手身份被评估，而不仅仅是在会话开始时。
+
+### ModelFallback
+
+供应商故障转移。每个模型画像定义一条回退链——例如 `claude-opus-4-7 → gpt-5.5 → gemini-2.5-pro → MiniMax-M2.5`。当供应商限流或报错时，链上的下一个供应商会被透明调用。
+
+### Summarization
+
+对话窗口压缩。当专家 Agent 的上下文接近模型窗口时，此前的轮次会被压缩为结构化摘要。发现、工具输出与决策被保留；逐字聊天历史被折叠。
+
+### PromptCaching
+
+Anthropic 的提示缓存边界标记。中间件把 `CACHE_BOUNDARY` 标记放在静态提示词段（系统提示、技能目录）与动态段（实时 OPPLAN 状态、当前迭代）之间。这让重复调用命中缓存，在长周期交战中大幅降低单次调用成本。
+
+### PatchToolCalls
+
+跨供应商兼容垫片。不同供应商对工具调用的表示不同——中间件在它们进入 Agent 提示词之前归一化，在输出时重新整形，从而一份 Agent 定义可以运行在任何受支持的供应商上。
+
+### OpsControlNotifications
+
+订阅 `opscontrol` 守护进程的工作负载状态事件（ADR-0006）。当工作负载发生迁移（`starting → running → exited`）时，中间件在下一轮注入一条 `<system-reminder>` `HumanMessage`，让编排器在调用 `ops_start(...)` 后永远不会轮询。见 [动态基础设施](/features/dynamic-infrastructure)。
+
+### SandboxNotifications
+
+当以 `run_in_background=true` 启动的 `bash` 命令结束时，捕获的输出会被自动取回并作为 `<system-reminder>` 注入下一轮推理。Agent 无需记得调用 `bash_output()`。见 [自主执行](/features/autonomous-execution)。
+
+<CardGrid>
+  <Card title="智能体" icon="ph:users-three">
+    哪些智能体组合了哪些中间件层。
+  </Card>
+  <Card title="自主执行" icon="ph:play-circle">
+    中间件如何驱动 OPPLAN 执行与上下文隔离。
+  </Card>
+</CardGrid>

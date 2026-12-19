@@ -1,0 +1,238 @@
+---
+import { infraWorkloads } from "@/data/landing";
+import Icon from "./Icon.astro";
+import CopyBtn from "./CopyBtn.astro";
+import SectionHeading from "./SectionHeading.astro";
+
+const mgmtServices = [
+  { name: "Agent API", sub: "LangGraph 编排 · SSE 流式" },
+  { name: "LiteLLM Proxy", sub: "模型路由 · 回退" },
+  { name: "PostgreSQL", sub: "交战状态 · 发现 · OPPLAN" },
+  { name: "Skillogy", sub: "技能图谱 · 硬 ACL" },
+  { name: "Web Dashboard", sub: "Next.js 操作界面" },
+];
+
+const opsServices = [
+  { name: "Kali Sandbox", sub: "tmux · 完整进攻工具链", badge: "常驻", tone: "mint" },
+  { name: "Target Infrastructure", sub: "Metasploitable · 自定义靶标", badge: "常驻", tone: "mint" },
+  { name: "Sliver C2", sub: "mTLS / HTTPS / DNS", badge: "按需", tone: "amber" },
+  { name: "BloodHound CE", sub: "Active Directory", badge: "按需", tone: "amber" },
+  { name: "REA / Ghidra", sub: "逆向工程", badge: "按需", tone: "amber" },
+];
+
+const OPS_SNIPPET = `# 编排器持有的三个生命周期工具
+ops_start("c2-sliver")   # → state: starting
+ops_status()             # → 所有工作负载快照
+ops_stop("ad")           # → 优雅回收内存
+
+# 状态变化自动注入下一轮推理：
+# <system-reminder>workload c2-sliver is running</system-reminder>`;
+
+const facts = [
+  {
+    icon: "shield",
+    title: "零凭证泄漏",
+    desc: "API Key 与 LLM Token 从不出现在作战网络中。",
+  },
+  {
+    icon: "layers",
+    title: "零跨网污染",
+    desc: "被攻陷的沙箱无法触达管理面，活动归因清晰可审计。",
+  },
+  {
+    icon: "terminal",
+    title: "零冷启动浪费",
+    desc: "C2、BloodHound 等重型负载只在智能体真正需要时启动。",
+  },
+];
+---
+
+<section id="architecture" class="relative border-t border-white/10 py-24 sm:py-28 scroll-mt-16">
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <SectionHeading eyebrow="ARCHITECTURE">
+      两张网络，<br class="sm:hidden" />一道 Docker Socket。
+    </SectionHeading>
+    <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-dc-fog-2/85 sm:text-base">
+      管理基础设施与作战基础设施零网络互通。编排器只能通过 Docker Socket
+      驱动沙箱，API Key 与 LLM 凭证永远不进入作战网络。
+    </p>
+
+    <!-- Diagram -->
+    <div
+      class="relative mt-12 overflow-hidden rounded-2xl border border-white/10 bg-[#08080d] p-4 sm:p-6"
+    >
+      <div class="pointer-events-none absolute inset-0 dc-dot-bg opacity-40"></div>
+      <div class="relative grid gap-4 lg:grid-cols-[1fr_5.5rem_1fr] lg:items-stretch">
+        <!-- management -->
+        <div class="rounded-xl border border-white/10 bg-dc-ink-2/80 p-4 sm:p-5">
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-mono text-sm font-semibold text-white">decepticon-net</div>
+              <div class="mt-0.5 text-[11.5px] text-dc-fog-3">管理面 · 控制平面</div>
+            </div>
+            <span
+              class="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[10px] tracking-wider text-dc-fog-3"
+            >
+              MGMT
+            </span>
+          </div>
+          <div class="grid gap-2.5">
+            {
+              mgmtServices.map((s) => (
+                <div class="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+                  <div class="font-mono text-[12.5px] font-medium text-dc-fog">
+                    {s.name}
+                  </div>
+                  <div class="mt-1 text-[11.5px] text-dc-fog-3">{s.sub}</div>
+                </div>
+              ))
+            }
+            <div class="rounded-xl border border-dc-red/35 bg-dc-red/[0.08] px-3.5 py-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[12.5px] font-medium text-dc-fog">Neo4j</span>
+                <span
+                  class="rounded border border-dc-red/30 bg-dc-red/10 px-1.5 py-px font-mono text-[9.5px] tracking-wider text-dc-red-2"
+                >
+                  双归属
+                </span>
+              </div>
+              <div class="mt-1 text-[11.5px] text-dc-fog-3">知识图谱 · 桥接两张网络</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- connector -->
+        <div class="relative flex items-center justify-center py-2 lg:flex-col lg:py-0">
+          <div
+            class="hidden h-full w-px bg-gradient-to-b from-transparent via-dc-red/40 to-transparent lg:block"
+          >
+          </div>
+          <div
+            class="relative z-10 my-2 rounded-lg border border-dc-red/40 bg-dc-ink px-3 py-2 text-center font-mono text-[10px] leading-tight tracking-wider text-dc-red-2 lg:absolute lg:top-1/2 lg:left-1/2 lg:my-0 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:whitespace-nowrap"
+          >
+            DOCKER<br />SOCKET
+            <span class="mt-1 block text-[9px] tracking-normal text-dc-fog-3">非网络</span>
+          </div>
+          <Icon name="arrow-right" class="w-4 h-4 text-dc-red lg:hidden" />
+        </div>
+
+        <!-- operational -->
+        <div class="rounded-xl border border-dc-red/20 bg-dc-ink-2/80 p-4 sm:p-5">
+          <div class="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-mono text-sm font-semibold text-white">sandbox-net</div>
+              <div class="mt-0.5 text-[11.5px] text-dc-fog-3">
+                作战面 · 所有接触目标的组件
+              </div>
+            </div>
+            <span
+              class="rounded-full border border-dc-red/30 bg-dc-red/10 px-2.5 py-1 font-mono text-[10px] tracking-wider text-dc-red-2"
+            >
+              OPS
+            </span>
+          </div>
+          <div class="grid gap-2.5">
+            {
+              opsServices.map((s) => (
+                <div class="rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono text-[12.5px] font-medium text-dc-fog">
+                      {s.name}
+                    </span>
+                    <span
+                      class:list={[
+                        "rounded border px-1.5 py-px font-mono text-[9.5px] tracking-wider",
+                        s.tone === "mint"
+                          ? "border-dc-mint/30 bg-dc-mint/10 text-dc-mint"
+                          : "border-dc-amber/30 bg-dc-amber/10 text-dc-amber",
+                      ]}
+                    >
+                      {s.badge}
+                    </span>
+                  </div>
+                  <div class="mt-1 text-[11.5px] text-dc-fog-3">{s.sub}</div>
+                </div>
+              ))
+            }
+          </div>
+          <div
+            class="mt-4 flex flex-wrap items-start gap-2 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2.5"
+          >
+            <span class="font-mono text-[11px] text-dc-amber">opscontrol</span>
+            <span class="text-[11.5px] leading-relaxed text-dc-fog-3">
+              每用户守护进程 · Unix Socket · 严格白名单
+              <code class="mx-1 rounded bg-white/5 px-1 font-mono text-[10.5px] text-dc-fog-2"
+                >$DECEPTICON_HOME/run/ops.sock</code
+              >
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative mt-4 grid gap-2.5 border-t border-white/10 pt-4 sm:grid-cols-3">
+        {
+          facts.map((f) => (
+            <div class="flex items-start gap-3 rounded-lg px-2 py-1.5">
+              <Icon name={f.icon} class="mt-0.5 w-4 h-4 shrink-0 text-dc-red" />
+              <div>
+                <div class="text-[13px] font-medium text-dc-fog">{f.title}</div>
+                <div class="mt-0.5 text-[12px] leading-relaxed text-dc-fog-3">
+                  {f.desc}
+                </div>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <!-- opscontrol + allowlist -->
+    <div class="mt-6 grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+      <div class="dc-card min-w-0 rounded-2xl p-6">
+        <div class="font-mono text-[11px] tracking-[0.2em] text-dc-red-2">
+          DYNAMIC INFRA
+        </div>
+        <h3 class="mt-3 text-xl font-semibold text-white">
+          智能体决定何时需要工作负载，并当场申请。
+        </h3>
+        <p class="mt-2.5 text-sm leading-relaxed text-dc-fog-2/80">
+          Sliver C2、BloodHound CE、Ghidra、移动仿真、ICS
+          协议仿真等重型负载都不在默认栈中。只有编排器持生命周期工具，专家子智能体不持有——决策集中在一处，避免并发竞争和误杀。
+        </p>
+        <div class="mt-5">
+          <div class="font-mono text-[10.5px] tracking-[0.16em] text-dc-fog-3 uppercase">
+            允许拉起的工作负载白名单
+          </div>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            {
+              infraWorkloads.map((w) => (
+                <span class="rounded-md border border-white/10 bg-white/[0.03] px-2 py-1 font-mono text-[11px] text-dc-fog-2">
+                  {w}
+                </span>
+              ))
+            }
+          </div>
+          <p class="mt-3 text-xs leading-relaxed text-dc-fog-3">
+            列表之外的任何请求都在守护进程处被拒绝，例如智能体无法
+            <code class="rounded bg-white/5 px-1 font-mono text-dc-fog-2"
+              >ops_start("postgres")</code
+            >
+            来攻击管理面。
+          </p>
+        </div>
+      </div>
+
+      <div class="min-w-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a10]">
+        <div class="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+          <span class="font-mono text-[11px] tracking-wider text-dc-fog-3">
+            orchestrator · ops tools
+          </span>
+          <CopyBtn text={OPS_SNIPPET} />
+        </div>
+        <pre
+          class="overflow-x-auto px-4 py-4 font-mono text-[12px] leading-[1.8] text-dc-fog-2"
+        ><code>{OPS_SNIPPET}</code></pre>
+      </div>
+    </div>
+  </div>
+</section>

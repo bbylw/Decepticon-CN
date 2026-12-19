@@ -1,0 +1,108 @@
+---
+title: 动态基础设施
+description: Agent 驱动的工作负载生命周期——编排器按需拉起 C2、BloodHound、逆向工具链等，不再常驻重型容器。
+sidebar:
+  order: 4
+---
+
+## 常驻栈的问题
+
+一次严肃的红队交战中，可能随时需要以下任意负载：Sliver C2、用于 Active Directory 的 BloodHound CE、用于逆向的 Ghidra、移动端仿真、IoT 固件工具、ICS 协议仿真器。如果在每次 `decepticon start` 时把它们全部拉起：
+
+- 每次启动都要浪费数分钟的冷启动时间。
+- 消耗操作员根本没要求的数 GB 内存。
+- `decepticon stop` 需要五分钟才能排空。
+
+默认全开、大杂烩式的栈，是传统红队工具的交付方式，也是为什么操作员最后总要写自定义包装脚本来关掉那些他们不想跑的东西。
+
+## Decepticon 模型（ADR-0006）
+
+**Agent 决定何时需要某个工作负载，并当场申请。** 编排器持有三个工具：
+
+| 工具 | 作用 |
+| --- | --- |
+| `ops_start("c2-sliver")` | 在 `sandbox-net` 上拉起该工作负载的容器。立即返回 `state: "starting"`。 |
+| `ops_stop("c2-sliver")` | 不再需要时优雅关闭。 |
+| `ops_status()` | 所有工作负载当前状态的快照——用于轮询回退。 |
+
+专家子智能体**不**持有这些工具——只有编排器持有。这样生命周期决策集中在一处，避免专家之间争抢拉起同一工作负载，也避免误杀其他专家正在使用的容器。
+
+### 工作负载拉起的流程
+
+```text
+1. 编排器: "目标 3 需要 Active Directory 利用。ops_start('ad')。"
+2. Agent 工具  → Unix Socket → opscontrol 守护进程
+3. opscontrol → docker compose --profile ad up -d
+4. 容器       → state: starting
+5. 健康检查   → state: running
+6. 中间件     → 在 Agent 下一轮注入
+                "<system-reminder>workload ad is running</system-reminder>" —— 无需轮询
+7. 编排器     → 针对已就绪的栈派发 `ad_operator` 子智能体
+8. 交战结束   → ops_stop("ad") → 排空 → 释放内存
+```
+
+## opscontrol 守护进程
+
+`opscontrol` 是随启动器一起安装的每用户小型守护进程。它持有宿主的 Docker Socket，代表 Agent 运行 Compose。
+
+### 生命周期管理
+
+按顺序选择三种安装模式：
+
+1. **systemd 用户单元（Linux）** — `decepticon opscontrol install` 把单元写到 `~/.config/systemd/user/decepticon-opscontrol.service`。init 系统负责崩溃恢复与重启存活。
+2. **launchd LaunchAgent（macOS）** — 同样形式，写到 `~/Library/LaunchAgents/`。
+3. **启动器派生回退** — 在没有可识别 init 系统的主机上（Windows 原生、无 systemd 的 WSL2），启动器派生一个分离的守护进程并写入 PID 文件。不如服务管理稳健，但可用。
+
+### 安全边界
+
+- 守护进程以**操作员的 UID** 运行，而不是 root——它只拥有用户通过 `docker` 组已获得的 Docker 权限。
+- Agent 通过 `$DECEPTICON_HOME/run/ops.sock` 的 **Unix 域套接字**与守护进程通信。绝不用 TCP，绝不暴露在网络上。
+- **严格白名单**限制 Agent 能拉起的内容：
+
+```text
+ad, c2-sliver, c2-havoc, reversing, cloud, mobile, phishing,
+forensics, ics, iot, supply-chain, wireless
+```
+
+白名单之外的一切都会在守护进程处被拒绝。例如，Agent 无法用 `ops_start("postgres")` 来攻击管理面。
+
+## 自动通知，而非轮询
+
+朴素的设计会让 Agent 轮询：调用 `ops_start("ad")`，然后循环 `ops_status("ad")` 直到就绪，把 token 和轮次浪费在空操作上。
+
+Decepticon 内置 **`OpsControlNotificationMiddleware`**，它订阅守护进程的状态事件，并把状态迁移作为 `<system-reminder>` 的 `HumanMessage` **直接注入 Agent 的下一轮**。Agent 的逻辑流是：
+
+```text
+第 N 轮:   调用 ops_start("c2-sliver")  →  返回 "starting"
+第 N+1 轮: 做其他工作（侦察、规划）
+第 N+2 轮: 进入时看到 "<system-reminder>workload c2-sliver is now running</system-reminder>"
+           然后派发后渗透专家
+```
+
+没有轮询、没有空等、没有浪费的 token。同样的模式也通过 `SandboxNotificationMiddleware` 包裹后台 bash——见 [自主执行](/features/autonomous-execution)。
+
+## 操作员覆盖
+
+对于偏好“启动时全部拉起”的操作员——通常是希望在 Agent 开始前就把完整矩阵在线的 CI 回归运行——可以显式设置 `COMPOSE_PROFILES`：
+
+```bash
+# .env
+COMPOSE_PROFILES=cli,c2-sliver,ad,reversing
+```
+
+列出的 profile 会绕过 opscontrol 路径；其余工作负载仍然按需拉起。
+
+日常使用请保持 `COMPOSE_PROFILES` 为空，让 Agent 自己驱动栈。
+
+## OSS 中交付了什么
+
+opscontrol 守护进程、三个 `ops_*` 工具、白名单、自动通知中间件，以及 systemd / launchd 监管变体，全部随 OSS 发行版交付。工作负载 profile 定义（`c2-sliver`、`ad`、`reversing`……）与默认栈一起放在 `docker-compose.yml` 中，因此添加工作负载只需要修改 Compose 文件并加一条白名单——不需要改 Agent 代码。
+
+<CardGrid>
+  <Card title="自主执行" icon="ph:play-circle">
+    Agent 的另一处自动通知面——后台 bash 命令也推送完成通知，而不是轮询。
+  </Card>
+  <Card title="基础设施" icon="ph:graph">
+    这些工作负载在双网络拓扑中的位置。
+  </Card>
+</CardGrid>

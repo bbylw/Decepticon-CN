@@ -1,0 +1,90 @@
+---
+title: 概览
+description: Decepticon 是 Bitter Security 开源的自主红队 Agent，以真实对手的方式执行完整杀伤链。
+sidebar:
+  order: 1
+  group:
+    label: 介绍
+---
+
+Decepticon 是 Bitter Security 开源的**自主红队 Agent**（Autonomous Red Team Agent）。它不是传统的漏洞扫描器，也不是标准的渗透测试工具——它严格围绕 **红队测试（Red Team Testing）** 方法构建，用大语言模型理解环境上下文、动态调整策略，并在没有人工逐步引导的情况下执行复杂的攻击链。
+
+<Aside type="note" title="当前可安装的版本">
+  今天可以安装的是终端 CLI 与它的 Docker Compose 栈。完整的路线图与顺序见 [路线图](/introduction/roadmap)。
+</Aside>
+
+## Decepticon 是什么？
+
+通用安全工具依赖静态清单去发现过时的软件版本；而现实中的攻击者会模拟不可预测、依赖上下文的攻击。Decepticon 拥抱这种攻击者思维，自主发现深层的、逻辑性的、基于上下文的漏洞——也就是目标环境的“气质（vibe）”。
+
+<CardGrid>
+  <Card title="自主黑客（Autonomous Hacking）" icon="ph:robot">
+    利用 LLM 理解上下文、即时调整策略，并在无人指导的情况下执行复杂攻击链。
+  </Card>
+  <Card title="严格的红队定位" icon="ph:crosshair">
+    以隐蔽和持久的方式达成特定目标，检验蓝队真实的检测能力。
+  </Card>
+  <Card title="渗透测试 vs 红队" icon="ph:scales">
+    了解为什么 Decepticon 的自主黑客能力必须建立在红队方法论之上。
+  </Card>
+</CardGrid>
+
+## 动机：一剂攻击性疫苗
+
+为什么我们要构建一个不知疲倦、由 AI 驱动的黑客 Agent？
+
+<Aside type="note" title="最终目标不是攻击，而是构建坚不可摧的防御">
+  在当下的网络安全态势中，恶意行为者已经在用 AI 扩展和自动化攻击。AI 驱动的进攻能力已经是既成事实，而不是未来假设。
+</Aside>
+
+要对抗 AI，你需要 AI。用传统的人类速度防御，无法抵御无限的机器速度攻击。
+
+Decepticon 提供的是**无限的进攻反馈**。把这支自主黑客 Agent 部署到我们自己的系统上，我们就等于持续暴露在无情的攻击场景中：
+
+- **接种（Inoculation）**：在受控环境中吸收无限的 AI 攻击，暴露盲区与逻辑缺陷。
+- **进化（Evolution）**：在真正的恶意行为者出手之前，逼迫防御基础设施进化到更加健壮的状态。
+
+这剂“攻击性疫苗”给 Decepticon 带来了名字与使命：每一次进攻动作最终都会变成防御资产。完整的五阶段漏洞研究管线今天已经发布，防御闭环则在 [路线图](/introduction/roadmap) 中排在 Rust 移植、Quantum Agent 运行时、桌面应用和移动应用之后。
+
+## Decepticon 与“又一个 AI 黑客工具”的区别
+
+| 方面 | 典型 AI 扫描器 | Decepticon |
+| --- | --- | --- |
+| 行动方式 | 按静态清单逐项扫描，输出报告 | 读取 OPPLAN，像真实对手一样串联并适应整条杀伤链 |
+| 工具交互 | 一次性命令，跑完即止 | 持久 tmux 会话 + 提示符检测，真正“操作”交互式工具 |
+| 安全边界 | 与主机同网，凭证混用 | 双网络隔离，管理面只经 Docker Socket 触达沙箱 |
+| 资源模型 | 重型容器全部常驻 | `opscontrol` 按需拉起与回收工作负载 |
+| 知识沉淀 | 零散 JSON 与 PDF | Neo4j 攻击图谱，可查询、可导出 |
+| 授权约束 | 依赖操作者自觉 | RoE / ConOps 注入每次推理，越界动作直接拒绝 |
+
+## 核心能力一览
+
+- **真实杀伤链**：侦察、利用、提权、横向移动、C2——按真实对手的路径推进目标，而不是按扫描器的流程。
+- **交互式 Shell**：所有命令运行在持久 tmux 会话中，自动检测 `msf6 >`、`sliver >`、`PS C:\>` 等提示符并发送后续命令。
+- **加固沙箱隔离**：Kali 沙箱位于独立作战网络 `sandbox-net`，与管理面 `decepticon-net` 零网络互通。
+- **动态基础设施**：编排器通过 `ops_start` / `ops_stop` / `ops_status` 按需拉起 C2、BloodHound、逆向工具链等工作负载。
+- **16 个专家智能体**：按交战阶段分工，每个目标都在全新的上下文窗口中执行。
+- **技能系统与 Skillogy**：按 ATT&CK 标签组织的渐进披露技能库，由 Neo4j 图服务提供按角色硬 ACL 过滤。
+- **多模型路由**：`eco`、`max`、`test` 三套模型画像，跨供应商自动回退。
+- **攻击性疫苗管线**：Scanner → Detector → Verifier → Patcher → Exploiter，把漏洞变成可验证的补丁与 PoC。
+
+## 下一步
+
+<CardGrid>
+  <Card title="快速开始" icon="ph:rocket-launch">
+    安装并运行你的第一次自主红队行动。见 [快速开始](/getting-started)。
+  </Card>
+  <Card title="红队交战生命周期" icon="ph:path">
+    Get In、Stay In、Act 三个阶段，以及 Decepticon 如何执行每个阶段。见 [红队交战生命周期](/concepts)。
+  </Card>
+  <Card title="架构：双网络隔离" icon="ph:graph">
+    理解隔离网络拓扑、动态工作负载与中间件栈。见 [基础设施](/architecture)。
+  </Card>
+  <Card title="CLI 参考" icon="ph:terminal-window">
+    启动器命令、斜杠命令与快捷键。见 [CLI 参考](/cli-reference)。
+  </Card>
+</CardGrid>
+
+<Aside type="caution" title="仅在明确授权下使用">
+  未经系统所有者的明确书面授权，请勿在任何系统或网络上使用本项目。未授权访问计算机系统是违法行为，使用者需自行承担全部责任。
+</Aside>

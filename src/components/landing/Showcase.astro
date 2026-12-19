@@ -1,0 +1,170 @@
+---
+import { showcaseSlides } from "@/data/landing";
+---
+
+<div class="relative" data-dc-showcase>
+  <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-dc-red/15 blur-3xl"></div>
+  <div
+    class="overflow-hidden rounded-2xl border border-white/12 bg-[#08080d] shadow-[0_50px_140px_-50px_rgba(0,0,0,0.95)]"
+  >
+    <!-- window chrome -->
+    <div class="flex items-center gap-3 border-b border-white/10 bg-white/[0.02] px-4 py-2.5">
+      <div class="flex items-center gap-2">
+        <span class="size-2.5 rounded-full bg-dc-red/80"></span>
+        <span class="size-2.5 rounded-full bg-dc-amber/70"></span>
+        <span class="size-2.5 rounded-full bg-dc-mint/70"></span>
+      </div>
+      <div
+        class="mx-auto hidden min-w-0 items-center gap-2 rounded-md border border-white/10 bg-black/40 px-3 py-1 font-mono text-[10.5px] text-dc-fog-3 sm:flex"
+      >
+        <span class="size-1.5 rounded-full bg-dc-mint"></span>
+        app.northwindpay.com — 示例工作区
+      </div>
+      <span
+        class="ml-auto rounded border border-dc-red/30 bg-dc-red/10 px-1.5 py-0.5 font-mono text-[10px] text-dc-red-2 sm:ml-0"
+      >
+        站点预览
+      </span>
+    </div>
+
+    <!-- slides -->
+    <div class="relative aspect-[1600/856] overflow-hidden bg-dc-ink-2">
+      {
+        showcaseSlides.map((s, i) => (
+          <div
+            data-dc-slide={i}
+            class:list={[
+              "absolute inset-0 transition-opacity duration-700 ease-out",
+              i === 0 ? "opacity-100" : "opacity-0",
+            ]}
+          >
+            <img
+              src={s.src}
+              alt={s.title}
+              width={s.width}
+              height={s.height}
+              loading={i === 0 ? "eager" : "lazy"}
+              decoding="async"
+              class="h-full w-full object-cover object-left-top"
+            />
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- captions -->
+    <div class="relative min-h-[3.6rem] border-t border-white/10 px-4 py-3 sm:min-h-[4rem] sm:px-5">
+      {
+        showcaseSlides.map((s, i) => (
+          <div
+            data-dc-slide-caption={i}
+            aria-hidden={i === 0 ? "false" : "true"}
+            class:list={[
+              "absolute inset-x-4 top-3 transition-opacity duration-500 sm:inset-x-5",
+              i === 0 ? "opacity-100" : "pointer-events-none opacity-0",
+            ]}
+          >
+            <div class="text-[13px] font-semibold text-white sm:text-[14px]">{s.title}</div>
+            <div class="mt-0.5 text-[12px] leading-relaxed text-dc-fog-3">{s.caption}</div>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- tabs -->
+    <div class="flex items-center justify-between gap-2 border-t border-white/10 bg-white/[0.02] px-3 py-2.5">
+      <div class="flex gap-1.5" role="tablist" aria-label="工作区预览">
+        {
+          showcaseSlides.map((s, i) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={i === 0 ? "true" : "false"}
+              data-dc-slide-btn={i}
+              class:list={[
+                "dc-slide-btn rounded-md px-2.5 py-1.5 font-mono text-[11px] transition cursor-pointer",
+                i === 0
+                  ? "bg-dc-red text-white"
+                  : "text-dc-fog-3 hover:bg-white/5 hover:text-white",
+              ]}
+            >
+              {s.label}
+            </button>
+          ))
+        }
+      </div>
+      <span class="font-mono text-[10.5px] text-dc-fog-4"
+        ><span data-dc-slide-index>01</span> / {String(showcaseSlides.length).padStart(2, "0")}</span
+      >
+    </div>
+  </div>
+</div>
+
+<script>
+  function initShowcase(root: HTMLElement) {
+    if (root.dataset.dcInit === "1") return;
+    root.dataset.dcInit = "1";
+    const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-dc-slide]"));
+    const captions = Array.from(root.querySelectorAll<HTMLElement>("[data-dc-slide-caption]"));
+    const buttons = Array.from(root.querySelectorAll<HTMLElement>("[data-dc-slide-btn]"));
+    const indexEl = root.querySelector<HTMLElement>("[data-dc-slide-index]");
+    if (slides.length < 2) return;
+
+    let current = 0;
+    let timer: number | undefined;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const show = (i: number) => {
+      current = (i + slides.length) % slides.length;
+      slides.forEach((el, idx) => {
+        el.classList.toggle("opacity-100", idx === current);
+        el.classList.toggle("opacity-0", idx !== current);
+      });
+      captions.forEach((el, idx) => {
+        el.classList.toggle("opacity-100", idx === current);
+        el.classList.toggle("opacity-0", idx !== current);
+        el.classList.toggle("pointer-events-none", idx !== current);
+        el.setAttribute("aria-hidden", String(idx !== current));
+      });
+      buttons.forEach((b, idx) => {
+        const active = idx === current;
+        b.setAttribute("aria-selected", String(active));
+        b.classList.toggle("bg-dc-red", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("text-dc-fog-3", !active);
+        b.classList.toggle("hover:bg-white/5", !active);
+        b.classList.toggle("hover:text-white", !active);
+      });
+      if (indexEl) indexEl.textContent = String(current + 1).padStart(2, "0");
+    };
+
+    const stop = () => {
+      if (timer) window.clearInterval(timer);
+      timer = undefined;
+    };
+    const start = () => {
+      stop();
+      if (reduced) return;
+      timer = window.setInterval(() => show(current + 1), 5200);
+    };
+
+    buttons.forEach((b, i) => {
+      b.addEventListener("click", () => {
+        show(i);
+        start();
+      });
+    });
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("mouseleave", start);
+    root.addEventListener("focusin", stop);
+    root.addEventListener("focusout", start);
+    document.addEventListener("astro:before-swap", stop);
+    start();
+  }
+
+  function initAll() {
+    document.querySelectorAll<HTMLElement>("[data-dc-showcase]").forEach(initShowcase);
+  }
+  initAll();
+  document.addEventListener("astro:page-load", initAll);
+</script>

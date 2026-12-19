@@ -2,11 +2,9 @@
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import LandingNav from "@/components/landing/LandingNav.astro";
 import Hero from "@/components/landing/Hero.astro";
-import FeaturesLayout from "@/components/landing/Features.astro";
+import BenchmarkBand from "@/components/landing/BenchmarkBand.astro";
+import Bento from "@/components/landing/Bento.astro";
 import Architecture from "@/components/landing/Architecture.astro";
-import Agents from "@/components/landing/Agents.astro";
-import Benchmark from "@/components/landing/Benchmark.astro";
-import Roadmap from "@/components/landing/Roadmap.astro";
 import QuickStart from "@/components/landing/QuickStart.astro";
 import Closing from "@/components/landing/Closing.astro";
 import LandingFooter from "@/components/landing/LandingFooter.astro";
@@ -14,7 +12,7 @@ import LandingFooter from "@/components/landing/LandingFooter.astro";
 
 <BaseLayout
   title="自主红队 Agent"
-  description="Decepticon 是 Bitter Security 开源的自主红队 Agent：以真实对手的方式执行侦察、利用、提权、横向移动与 C2。基于 XBOW 验证基准 102/104（98.08%）。提供完整文档。"
+  description="Decepticon 是 Bitter Security 开源的自主红队 Agent：以真实对手的方式执行侦察、利用、提权、横向移动与 C2。基于 XBOW 验证基准 102/104（98.08%）。"
   locale="zh-CN"
   socialImage="/og.png"
   socialImageAlt="Decepticon — 自主红队 Agent"
@@ -23,11 +21,9 @@ import LandingFooter from "@/components/landing/LandingFooter.astro";
     <LandingNav />
     <main>
       <Hero />
-      <FeaturesLayout />
+      <BenchmarkBand />
+      <Bento />
       <Architecture />
-      <Agents />
-      <Benchmark />
-      <Roadmap />
       <QuickStart />
       <Closing />
     </main>

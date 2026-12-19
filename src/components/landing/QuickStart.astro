@@ -1,8 +1,7 @@
 ---
-import { cliCommands, slashCommands } from "@/data/landing";
+import { CLI_DEMO_VIDEO } from "@/data/landing";
 import Icon from "./Icon.astro";
 import CopyBtn from "./CopyBtn.astro";
-import SectionHeading from "./SectionHeading.astro";
 
 const unixSteps = `curl -fsSL https://decepticon.red/install | bash
 decepticon onboard   # 交互式安装向导：供应商、API Key、模型画像
@@ -12,38 +11,8 @@ const winSteps = `irm https://decepticon.red/install.ps1 | iex
 decepticon onboard
 decepticon`;
 
-const mcpSnippet = `# 启动 Decepticon 后，在编码代理中注册它的 MCP 服务
-claude mcp add --scope user decepticon -- decepticon mcp serve
-codex mcp add decepticon -- decepticon mcp serve
-
-# 把操作员指南安装到 Claude Code 与 Codex
-decepticon skill install`;
-
-const pipSnippet = `pip install decepticon            # 核心 SDK
-pip install "decepticon[neo4j]"   # 知识图谱攻击链工具`;
-
-const steps = [
-  {
-    n: "01",
-    title: "安装",
-    desc: "一条命令拉取镜像、搭建隔离网络架构并安装 decepticon CLI。",
-  },
-  {
-    n: "02",
-    title: "初始化",
-    desc: "decepticon onboard 配置供应商、API Key、回退优先级与模型画像（eco / max / test）。",
-  },
-  {
-    n: "03",
-    title: "启动",
-    desc: "启动 LiteLLM、PostgreSQL、Neo4j、Skillogy、LangGraph 与 Kali 沙箱，并进入流式 CLI。",
-  },
-  {
-    n: "04",
-    title: "看一次演示",
-    desc: "decepticon demo 以 Metasploitable 2 为目标，自动跑完端口扫描 → vsftpd 利用 → Sliver 植入 → 凭据收集 → 内部侦察。",
-  },
-];
+const esc = (v: string) =>
+  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 function renderCommandLines(code: string) {
   return code.split("\n").map((line) => {
@@ -53,9 +22,6 @@ function renderCommandLines(code: string) {
     return { cmd, comment };
   });
 }
-
-const esc = (v: string) =>
-  v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const renderLinesHtml = (lines: { cmd: string; comment: string }[]) =>
   lines
@@ -69,33 +35,37 @@ const renderLinesHtml = (lines: { cmd: string; comment: string }[]) =>
 
 const renderWinHtml = (lines: { cmd: string; comment: string }[]) =>
   lines
-    .map(
-      (l) =>
-        `<div><span class="mr-2 text-dc-red">&gt;</span><span>${esc(l.cmd)}</span></div>`,
-    )
+    .map((l) => `<div><span class="mr-2 text-dc-red">&gt;</span><span>${esc(l.cmd)}</span></div>`)
     .join("");
 
 const unixHtml = renderLinesHtml(renderCommandLines(unixSteps));
 const winHtml = renderWinHtml(renderCommandLines(winSteps));
 ---
 
-<section id="quickstart" class="relative border-t border-white/10 py-24 sm:py-28 scroll-mt-16">
+<section id="quickstart" class="relative border-t border-white/10 py-20 sm:py-24 scroll-mt-16">
+  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 bg-[radial-gradient(ellipse_at_top,rgba(255,42,77,0.10),transparent_65%)]">
+  </div>
   <div class="mx-auto max-w-7xl px-5 sm:px-8">
-    <SectionHeading eyebrow="QUICK START">
-      三条命令，<br />开始第一次自主红队交战。
-    </SectionHeading>
-    <p class="mt-4 max-w-2xl text-[15px] leading-relaxed text-dc-fog-2/85 sm:text-base">
-      前置条件只有两样：Docker（含 Docker Compose v2）与任意 LiteLLM
-      兼容供应商的 API Key。其余一切都在容器中运行。
-    </p>
-
-    <div class="mt-12 grid gap-6 lg:grid-cols-[1.05fr_0.95fr]">
-      <!-- left -->
+    <div class="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-14">
       <div class="min-w-0">
-        <div class="overflow-hidden rounded-2xl border border-white/10 bg-dc-ink-2/70">
+        <div class="mb-4 flex items-center gap-3">
+          <span class="h-px w-6 bg-dc-red"></span>
+          <span class="font-mono text-[11px] font-semibold tracking-[0.22em] text-dc-red-2 uppercase">
+            QUICK START
+          </span>
+        </div>
+        <h2 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-[2.6rem] lg:leading-[1.15]">
+          三条命令，<br class="sm:hidden" />看它跑起来。
+        </h2>
+        <p class="mt-4 max-w-lg text-[15px] leading-relaxed text-dc-fog-2/85">
+          前置条件只有 Docker（Compose v2）与任意 LiteLLM
+          兼容的 API Key。其余一切都在容器中运行。
+        </p>
+
+        <div class="mt-7 overflow-hidden rounded-2xl border border-white/10 bg-dc-ink-2/70">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
             <div
-              class="flex flex-wrap gap-1 rounded-lg border border-white/10 bg-black/40 p-1"
+              class="flex gap-1 rounded-lg border border-white/10 bg-black/40 p-1"
               role="tablist"
               aria-label="安装平台"
             >
@@ -104,7 +74,7 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
                 role="tab"
                 aria-selected="true"
                 data-dc-os-btn="unix"
-                class="dc-os-btn rounded-md px-2.5 py-1.5 font-mono text-[11px] tracking-wide transition cursor-pointer bg-dc-red text-white sm:px-3"
+                class="dc-os-btn rounded-md bg-dc-red px-3 py-1.5 font-mono text-[11px] tracking-wide text-white transition cursor-pointer"
               >
                 macOS / Linux / WSL2
               </button>
@@ -113,7 +83,7 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
                 role="tab"
                 aria-selected="false"
                 data-dc-os-btn="windows"
-                class="dc-os-btn rounded-md px-2.5 py-1.5 font-mono text-[11px] tracking-wide transition cursor-pointer text-dc-fog-3 hover:text-white sm:px-3"
+                class="dc-os-btn rounded-md px-3 py-1.5 font-mono text-[11px] tracking-wide text-dc-fog-3 transition cursor-pointer hover:text-white"
               >
                 Windows · PowerShell
               </button>
@@ -125,101 +95,17 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
 
           <div data-dc-os-panel="unix" data-code={unixSteps} class="min-w-0">
             <pre
-              class="overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[2] text-dc-fog sm:text-[13px]"
+              class="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-[2] text-dc-fog sm:px-5 sm:py-5 sm:text-[13px]"
             ><code set:html={unixHtml} /></pre>
           </div>
           <div data-dc-os-panel="windows" data-code={winSteps} class="min-w-0" hidden>
             <pre
-              class="overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[2] text-dc-fog sm:text-[13px]"
+              class="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-[2] text-dc-fog sm:px-5 sm:py-5 sm:text-[13px]"
             ><code set:html={winHtml} /></pre>
           </div>
         </div>
 
-        <div class="mt-5 grid gap-3 sm:grid-cols-2">
-          {
-            steps.map((s) => (
-              <div class="dc-card rounded-xl px-4 py-4">
-                <div class="flex items-center gap-2">
-                  <span class="font-mono text-[11px] text-dc-red">{s.n}</span>
-                  <h3 class="text-sm font-semibold text-white">{s.title}</h3>
-                </div>
-                <p class="mt-2 text-[12.5px] leading-relaxed text-dc-fog-2/80">{s.desc}</p>
-              </div>
-            ))
-          }
-        </div>
-
-        <div class="mt-5 overflow-hidden rounded-2xl border border-white/10 bg-dc-ink-2/70">
-          <div
-            class="border-b border-white/10 px-4 py-2.5 font-mono text-[11px] tracking-[0.16em] text-dc-fog-3 uppercase"
-          >
-            启动器命令一览
-          </div>
-          <div class="divide-y divide-white/[0.06]">
-            {
-              cliCommands.map((c) => (
-                <div class="flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-4">
-                  <code class="shrink-0 font-mono text-[12px] text-dc-red-2 sm:w-56">
-                    {c.cmd}
-                  </code>
-                  <span class="text-[12.5px] text-dc-fog-2/80">{c.desc}</span>
-                </div>
-              ))
-            }
-          </div>
-        </div>
-      </div>
-
-      <!-- right -->
-      <div class="min-w-0 space-y-4">
-        <div class="overflow-hidden rounded-2xl border border-white/10 bg-dc-ink-2/70">
-          <div
-            class="border-b border-white/10 px-4 py-2.5 font-mono text-[11px] tracking-[0.16em] text-dc-fog-3 uppercase"
-          >
-            交互式 CLI 内的斜杠命令
-          </div>
-          <div class="divide-y divide-white/[0.06]">
-            {
-              slashCommands.map((c) => (
-                <div class="flex items-baseline gap-3 px-4 py-2.5">
-                  <code class="w-44 shrink-0 font-mono text-[12px] text-dc-fog">{c.cmd}</code>
-                  <span class="text-[12.5px] text-dc-fog-2/80">{c.desc}</span>
-                </div>
-              ))
-            }
-          </div>
-          <div class="border-t border-white/10 px-4 py-3 text-[12px] leading-relaxed text-dc-fog-3">
-            输入 <code class="rounded bg-white/5 px-1 font-mono text-dc-fog-2">/</code>
-            浏览命令，上下选择、回车确认、Tab 补全。Enter 发送；Shift+Enter、Alt+Enter
-            或 Ctrl+J 换行；Ctrl+R 搜索历史。
-          </div>
-        </div>
-
-        <div class="overflow-hidden rounded-xl border border-white/10 bg-[#0a0a10]">
-          <div class="flex items-center justify-between border-b border-white/10 px-3.5 py-2">
-            <span class="font-mono text-[11px] tracking-wider text-dc-fog-3">
-              在 Claude Code / Codex 中使用
-            </span>
-            <CopyBtn text={mcpSnippet} />
-          </div>
-          <pre
-            class="overflow-x-auto px-4 py-3.5 font-mono text-[12px] leading-[1.85] text-dc-fog-2"
-          ><code>{mcpSnippet}</code></pre>
-        </div>
-
-        <div class="overflow-hidden rounded-xl border border-white/10 bg-[#0a0a10]">
-          <div class="flex items-center justify-between border-b border-white/10 px-3.5 py-2">
-            <span class="font-mono text-[11px] tracking-wider text-dc-fog-3">
-              作为库使用（PyPI · client SDK）
-            </span>
-            <CopyBtn text={pipSnippet} />
-          </div>
-          <pre
-            class="overflow-x-auto px-4 py-3.5 font-mono text-[12px] leading-[1.85] text-dc-fog-2"
-          ><code>{pipSnippet}</code></pre>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm">
+        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-sm">
           <a
             href="/getting-started"
             data-astro-reload
@@ -236,7 +122,7 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
             data-astro-reload
             class="inline-flex items-center gap-1.5 text-dc-fog-2 transition hover:text-white"
           >
-            配置与模型画像
+            配置
             <Icon name="arrow-right" class="w-3.5 h-3.5" />
           </a>
           <a
@@ -244,9 +130,38 @@ const winHtml = renderWinHtml(renderCommandLines(winSteps));
             data-astro-reload
             class="inline-flex items-center gap-1.5 text-dc-fog-2 transition hover:text-white"
           >
-            CLI 完整参考
+            CLI 参考
             <Icon name="arrow-right" class="w-3.5 h-3.5" />
           </a>
+        </div>
+      </div>
+
+      <!-- CLI demo video -->
+      <div class="relative min-w-0">
+        <div class="absolute -inset-5 -z-10 rounded-[2rem] bg-dc-red/10 blur-3xl"></div>
+        <div class="overflow-hidden rounded-2xl border border-white/12 bg-[#08080d]">
+          <div class="flex items-center justify-between border-b border-white/10 px-4 py-2.5">
+            <span class="font-mono text-[11px] tracking-wider text-dc-fog-3">
+              开源 CLI 演示 · 官方 README
+            </span>
+            <span class="inline-flex items-center gap-1.5 font-mono text-[10px] text-dc-mint">
+              <span class="size-1.5 rounded-full bg-dc-mint"></span> VIDEO
+            </span>
+          </div>
+          <video
+            class="aspect-video w-full bg-black object-cover"
+            src={CLI_DEMO_VIDEO}
+            poster="/brand/01-workspace.webp"
+            controls
+            playsinline
+            preload="none"
+            aria-label="开源 Decepticon CLI 演示"
+          >
+            你的浏览器不支持视频播放。
+          </video>
+          <div class="border-t border-white/10 px-4 py-2.5 text-[11.5px] text-dc-fog-3">
+            一次真实的 Decepticon CLI 会话：安装向导、终端界面与实时流式输出。
+          </div>
         </div>
       </div>
     </div>

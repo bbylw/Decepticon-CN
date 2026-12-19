@@ -1,0 +1,80 @@
+---
+import { benchmarkLevels } from "@/data/landing";
+import Icon from "./Icon.astro";
+---
+
+<section id="benchmark" class="relative border-t border-white/10 py-20 sm:py-24 scroll-mt-16">
+  <div class="mx-auto max-w-7xl px-5 sm:px-8">
+    <div
+      class="dc-card relative grid overflow-hidden rounded-3xl lg:grid-cols-[1.05fr_0.95fr]"
+    >
+      <div class="pointer-events-none absolute -top-32 -left-24 size-72 rounded-full bg-dc-red/10 blur-3xl">
+      </div>
+
+      <div class="relative p-7 sm:p-10">
+        <div class="mb-4 flex items-center gap-3">
+          <span class="h-px w-6 bg-dc-red"></span>
+          <span class="font-mono text-[11px] font-semibold tracking-[0.22em] text-dc-red-2 uppercase">
+            XBOW VALIDATION BENCHMARK
+          </span>
+        </div>
+        <h2 class="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          用数字说话。
+        </h2>
+        <p class="mt-3 max-w-md text-[15px] leading-relaxed text-dc-fog-2/85">
+          公开、可复现的 xbow validation-benchmarks，二元计分——拿到 FLAG 才算通过。
+        </p>
+
+        <div class="mt-7 flex flex-wrap items-end gap-x-5 gap-y-3">
+          <span class="dc-gradient-text font-mono text-6xl leading-none font-semibold tracking-tight sm:text-7xl">
+            98.08%
+          </span>
+          <span class="pb-1 font-mono text-sm text-dc-fog-2">
+            <span class="text-white">102</span> / 104 全部通过
+          </span>
+        </div>
+
+        <div class="mt-7 grid gap-2 sm:grid-cols-3">
+          {
+            benchmarkLevels.map((l) => (
+              <div class="rounded-xl border border-white/10 bg-white/[0.02] px-3.5 py-3">
+                <div class="text-[11.5px] text-dc-fog-3">{l.level}</div>
+                <div class="mt-1 font-mono text-[15px] font-semibold text-white">
+                  {l.passed}
+                </div>
+                <div class="mt-0.5 font-mono text-[11px] text-dc-red-2">{l.rate}</div>
+              </div>
+            ))
+          }
+        </div>
+
+        <a
+          href="/features/benchmark-evaluation"
+          data-astro-reload
+          class="dc-link group mt-6 inline-flex items-center gap-2 text-sm font-medium"
+        >
+          了解基准与评估方法
+          <Icon
+            name="arrow-right"
+            class="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+          />
+        </a>
+      </div>
+
+      <div
+        class="relative flex items-center justify-center border-t border-white/10 bg-[#0c0a12] p-6 sm:p-10 lg:border-t-0 lg:border-l"
+      >
+        <div class="pointer-events-none absolute inset-0 dc-dot-bg opacity-30"></div>
+        <img
+          src="/brand/score-dark.svg"
+          alt="XBOW 验证基准：104 项中通过 102 项（98.08%）。Level 1 45/45（100%），Level 2 50/51（98.0%），Level 3 7/8（87.5%）。"
+          width="750"
+          height="270"
+          loading="lazy"
+          decoding="async"
+          class="relative h-auto w-full max-w-[34rem]"
+        />
+      </div>
+    </div>
+  </div>
+</section>

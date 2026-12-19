@@ -8,50 +8,30 @@ const columns: {
   links: { label: string; href: string; external?: boolean }[];
 }[] = [
   {
-    title: "产品",
-    links: [
-      { label: "GitHub", href: GITHUB_URL, external: true },
-      { label: "最新发行版", href: `${GITHUB_URL}/releases/latest`, external: true },
-      { label: "路线图", href: "/introduction/roadmap" },
-      { label: "基准与评估", href: "/features/benchmark-evaluation" },
-      { label: "漏洞研究管线", href: "/features/offensive-vaccine-pipeline" },
-    ],
-  },
-  {
     title: "文档",
     links: [
       { label: "快速开始", href: "/getting-started" },
-      { label: "配置与模型画像", href: "/getting-started/configuration" },
-      { label: "架构：双网络隔离", href: "/architecture" },
+      { label: "架构", href: "/architecture" },
       { label: "OPPLAN 系统", href: "/features/opplan-system" },
       { label: "CLI 参考", href: "/cli-reference" },
+      { label: "全部文档", href: "/introduction" },
     ],
   },
   {
     title: "社区",
     links: [
+      { label: "GitHub", href: GITHUB_URL, external: true },
       { label: "Discord", href: DISCORD_URL, external: true },
-      { label: "GitHub Issues", href: `${GITHUB_URL}/issues`, external: true },
-      { label: "GitHub Discussions", href: `${GITHUB_URL}/discussions`, external: true },
+      { label: "Issues", href: `${GITHUB_URL}/issues`, external: true },
       { label: "贡献指南", href: "/contributing" },
-      { label: "开发者环境", href: "/contributing/developer-setup" },
     ],
   },
   {
     title: "资源",
     links: [
       { label: "官方网站", href: "https://decepticon.red", external: true },
-      {
-        label: "官方文档",
-        href: "https://docs.decepticon.red/en/introduction/overview",
-        external: true,
-      },
-      {
-        label: "XBOW validation-benchmarks",
-        href: "https://github.com/BitterSecurity/xbow-validation-benchmarks",
-        external: true,
-      },
-      { label: "AutoBot（预发布）", href: "https://github.com/BitterSecurity/AutoBot", external: true },
+      { label: "官方文档", href: "https://docs.decepticon.red/en/introduction/overview", external: true },
+      { label: "最新发行版", href: `${GITHUB_URL}/releases/latest`, external: true },
       { label: "Apache-2.0 许可证", href: `${GITHUB_URL}/blob/main/LICENSE`, external: true },
     ],
   },
@@ -61,8 +41,8 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="border-t border-white/10 bg-dc-ink">
-  <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8">
-    <div class="grid gap-10 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
+  <div class="mx-auto max-w-7xl px-5 py-12 sm:px-8">
+    <div class="grid gap-10 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
       <div>
         <a href="/" data-astro-reload class="flex items-center gap-2.5">
           <LogoMark class="w-9 h-9" />
@@ -131,15 +111,7 @@ const year = new Date().getFullYear();
     </div>
 
     <div
-      class="mt-12 rounded-xl border border-dc-amber/20 bg-dc-amber/[0.04] px-4 py-3 text-xs leading-relaxed text-dc-fog-2/80"
-    >
-      <span class="font-semibold text-dc-amber">合法授权提示：</span>
-      未经系统所有者明确书面授权，请勿在任何系统或网络上使用
-      Decepticon。未授权访问计算机系统是违法行为，使用者需自行承担全部责任。
-    </div>
-
-    <div
-      class="mt-8 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-dc-fog-4 sm:flex-row sm:items-center sm:justify-between"
+      class="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-dc-fog-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <p>© {year} Decepticon · 基于 Apache-2.0 许可</p>
       <p class="font-mono tracking-wider text-dc-fog-4">

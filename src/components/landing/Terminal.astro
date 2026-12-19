@@ -1,9 +1,13 @@
 ---
 // Simulated CLI session — lines are rendered by a small inline script.
+interface Props {
+  heightClass?: string;
+  title?: string;
+}
+const { heightClass = "h-[430px]", title = "decepticon — op-7f3a — 118×34" } = Astro.props;
 ---
 
 <div class="relative" data-dc-terminal>
-  <div class="absolute -inset-6 -z-10 rounded-[2rem] bg-dc-red/10 blur-3xl"></div>
   <div
     class="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a10]/95 shadow-[0_40px_120px_-40px_rgba(0,0,0,0.9)] backdrop-blur"
   >
@@ -15,9 +19,7 @@
         <span class="size-2.5 rounded-full bg-dc-amber/70"></span>
         <span class="size-2.5 rounded-full bg-dc-mint/70"></span>
       </div>
-      <span class="font-mono text-[11px] tracking-wider text-dc-fog-4">
-        decepticon — op-7f3a — 118×34
-      </span>
+      <span class="font-mono text-[11px] tracking-wider text-dc-fog-4">{title}</span>
       <span
         class="rounded border border-dc-red/30 bg-dc-red/10 px-1.5 py-0.5 font-mono text-[10px] text-dc-red-2"
       >
@@ -31,7 +33,10 @@
       >
       </div>
       <pre
-        class="h-[430px] overflow-hidden px-4 py-4 font-mono text-[12px] leading-[1.72] sm:text-[12.5px] whitespace-pre-wrap"
+        class:list={[
+          "overflow-hidden px-4 py-4 font-mono text-[12px] leading-[1.72] sm:text-[12.5px] whitespace-pre-wrap",
+          heightClass,
+        ]}
       ><code data-dc-term-lines></code></pre>
     </div>
 
@@ -56,7 +61,7 @@
 <script>
   type Tone = "cmd" | "dim" | "text" | "ok" | "warn" | "tag" | "blank";
 
-  const script: { tone: Tone; text: string; suffix?: string }[] = [
+  const lines: { tone: Tone; text: string; suffix?: string }[] = [
     { tone: "cmd", text: "$ decepticon" },
     { tone: "dim", text: "启动核心栈 · postgres · neo4j · litellm · skillogy · kali" },
     { tone: "text", text: "▸ 已载入交战 op-7f3a — RoE 已批准 · 威胁画像 AUTOBANK" },
@@ -120,7 +125,7 @@
 
     if (reduced) {
       out.innerHTML =
-        script.map(lineHtml).join("") +
+        lines.map(lineHtml).join("") +
         `<div class="text-dc-fog-3"><span class="text-dc-red">›</span></div>`;
       return;
     }
@@ -130,11 +135,12 @@
     let timer: number | undefined;
     let visibleHtml = "";
 
-    const cursor = '<span class="ml-0.5 inline-block h-[1.05em] w-[7px] translate-y-[2px] animate-dc-blink bg-dc-red"></span>';
+    const cursor =
+      '<span class="ml-0.5 inline-block h-[1.05em] w-[7px] translate-y-[2px] animate-dc-blink bg-dc-red"></span>';
 
     const render = () => {
-      const current = script[Math.min(lineIndex, script.length - 1)];
-      if (lineIndex >= script.length) {
+      const current = lines[Math.min(lineIndex, lines.length - 1)];
+      if (lineIndex >= lines.length) {
         out.innerHTML =
           visibleHtml +
           `<div class="flex items-baseline text-dc-fog-3"><span class="text-dc-red">›</span>${cursor}</div>`;
@@ -169,7 +175,7 @@
     };
 
     const next = () => {
-      const current = script[lineIndex];
+      const current = lines[lineIndex];
       visibleHtml += lineHtml(current);
       lineIndex += 1;
       typed = 0;

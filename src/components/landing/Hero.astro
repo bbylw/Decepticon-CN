@@ -2,28 +2,27 @@
 import { GITHUB_URL, stats, techMarquee } from "@/data/landing";
 import Icon from "./Icon.astro";
 import CopyBtn from "./CopyBtn.astro";
-import Terminal from "./Terminal.astro";
+import Showcase from "./Showcase.astro";
 
 const INSTALL_CMD = "curl -fsSL https://decepticon.red/install | bash";
-const pills = ["OPPLAN 驱动", "tmux 交互", "双网络隔离", "Neo4j 图谱"];
 ---
 
 <section class="relative overflow-hidden pt-28 sm:pt-32 lg:pt-36">
   <div class="pointer-events-none absolute inset-0 -z-10">
-    <div class="absolute inset-0 dc-grid-bg dc-mask-b opacity-70"></div>
+    <div class="absolute inset-0 dc-grid-bg dc-mask-b opacity-60"></div>
     <div
-      class="absolute -top-40 -right-[10%] h-[42rem] w-[42rem] rounded-full bg-dc-red-3/20 blur-[130px]"
+      class="absolute -top-48 right-[-12%] h-[44rem] w-[44rem] rounded-full bg-dc-red-3/20 blur-[140px]"
     >
     </div>
     <div
-      class="absolute top-40 -left-[15%] h-[30rem] w-[30rem] rounded-full bg-dc-violet/10 blur-[120px]"
+      class="absolute top-48 -left-[18%] h-[32rem] w-[32rem] rounded-full bg-dc-violet/10 blur-[130px]"
     >
     </div>
     <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-dc-ink"></div>
   </div>
 
   <div class="mx-auto max-w-7xl px-5 sm:px-8">
-    <div class="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
+    <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
       <div class="min-w-0">
         <div
           class="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 font-mono text-[11px] tracking-wider text-dc-fog-2 backdrop-blur"
@@ -40,21 +39,20 @@ const pills = ["OPPLAN 驱动", "tmux 交互", "双网络隔离", "Neo4j 图谱"
         </div>
 
         <h1
-          class="mt-6 text-[2.6rem] leading-[1.08] font-semibold tracking-tight text-white sm:text-6xl lg:text-[4.1rem]"
+          class="mt-6 text-[2.7rem] leading-[1.06] font-semibold tracking-tight text-white sm:text-6xl lg:text-[4.2rem]"
         >
-          不是又一个
-          <br />
-          <span class="text-dc-fog-3 line-through decoration-dc-red/70 decoration-[3px]">
-            AI 扫描器
-          </span>。
-          <br />
-          <span class="dc-gradient-text">是自主红队 Agent。</span>
+          <span class="block">不是又一个</span>
+          <span class="block">
+            <span class="text-dc-fog-3 line-through decoration-dc-red/70 decoration-[3px]"
+              >AI 扫描器</span
+            >。
+          </span>
+          <span class="dc-gradient-text block">是自主红队 Agent。</span>
         </h1>
 
-        <p class="mt-6 max-w-xl text-[15.5px] leading-[1.85] text-dc-fog-2/90 sm:text-base">
-          Decepticon 像真实的对手那样思考与行动——在操作员批准的目标与 RoE
-          约束内，自主完成侦察、利用、提权、横向移动与 C2
-          的完整杀伤链，并把每次进攻沉淀为可验证的防御资产。
+        <p class="mt-6 max-w-lg text-[15.5px] leading-[1.85] text-dc-fog-2/90 sm:text-base">
+          在操作员批准的 RoE 与 OPPLAN 之内，自主完成侦察、利用、提权、横向移动与 C2 ——
+          像真实对手那样思考，而不是像扫描器那样行动。
         </p>
 
         <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -88,72 +86,53 @@ const pills = ["OPPLAN 驱动", "tmux 交互", "双网络隔离", "Neo4j 图谱"
           </a>
         </div>
 
-        <div class="mt-8 max-w-xl">
+        <div class="mt-8 max-w-lg">
           <div
             class="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/50 py-2 pr-2 pl-4 font-mono text-[12.5px] text-dc-fog-2 backdrop-blur"
           >
-            <code class="truncate">
+            <code class="min-w-0 flex-1 truncate">
               <span class="mr-2 text-dc-red">$</span>{INSTALL_CMD}
             </code>
             <CopyBtn text={INSTALL_CMD} />
           </div>
-          <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-dc-fog-3">
-            <span>需要 Docker 与 Docker Compose v2</span>
-            <span class="text-dc-fog-4">·</span>
-            <span>macOS / Linux / Windows（PowerShell 或 WSL2）</span>
+          <p class="mt-3 text-xs text-dc-fog-3">
+            需要 Docker 与 Docker Compose v2 · macOS / Linux / Windows
           </p>
         </div>
       </div>
 
-      <div class="min-w-0 lg:pl-2">
-        <Terminal />
-        <div class="mt-8 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {
-            pills.map((t) => (
-              <div class="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.02] px-2.5 py-2 text-[11px] text-dc-fog-2">
-                <Icon name="spark" class="w-3.5 h-3.5 shrink-0 text-dc-red" />
-                {t}
-              </div>
-            ))
-          }
-        </div>
+      <div class="min-w-0">
+        <Showcase />
       </div>
     </div>
 
-    <!-- Stats -->
+    <!-- stats -->
     <div
-      class="mt-20 grid grid-cols-2 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02] lg:grid-cols-4"
+      class="mt-20 grid grid-cols-2 gap-y-8 border-y border-white/10 py-8 sm:grid-cols-4 sm:divide-x sm:divide-white/10"
     >
       {
-        stats.map((s, i) => (
-          <div
-            class:list={[
-              "px-5 py-6 sm:px-7 sm:py-7",
-              i % 2 === 1 && "border-l border-white/10",
-              i >= 2 && "border-t border-white/10 lg:border-t-0",
-              i > 0 && "lg:border-l lg:border-white/10",
-            ]}
-          >
-            <div class="font-mono text-3xl font-semibold tracking-tight text-white sm:text-[2.1rem]">
+        stats.map((s) => (
+          <div class="px-1 sm:px-6 sm:first:pl-0">
+            <div class="font-mono text-[1.9rem] leading-none font-semibold tracking-tight text-white sm:text-3xl">
               {s.value}
             </div>
-            <div class="mt-1.5 text-sm font-medium text-dc-fog-2">{s.label}</div>
-            <div class="mt-0.5 text-xs text-dc-fog-3">{s.sub}</div>
+            <div class="mt-2 text-[13px] font-medium text-dc-fog-2">{s.label}</div>
+            <div class="mt-0.5 text-[11.5px] text-dc-fog-3">{s.sub}</div>
           </div>
         ))
       }
     </div>
   </div>
 
-  <!-- Marquee -->
-  <div class="mt-16 border-y border-white/10 bg-white/[0.015] py-4">
+  <!-- marquee -->
+  <div class="mt-12 py-2">
     <div class="dc-mask-x overflow-hidden">
       <div class="flex w-max animate-dc-marquee items-center gap-10 pl-10">
         {
           [...techMarquee, ...techMarquee].map((t) => (
-            <span class="flex items-center gap-10 font-mono text-[12px] tracking-[0.12em] whitespace-nowrap text-dc-fog-3 uppercase">
+            <span class="flex items-center gap-10 font-mono text-[11.5px] tracking-[0.14em] whitespace-nowrap text-dc-fog-4 uppercase">
               {t}
-              <span class="size-1 rounded-full bg-dc-red/70" />
+              <span class="size-1 rounded-full bg-dc-red/60" />
             </span>
           ))
         }

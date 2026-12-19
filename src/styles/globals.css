@@ -1006,3 +1006,13 @@ html {
 	backdrop-filter: blur(16px);
 	-webkit-backdrop-filter: blur(16px);
 }
+
+@keyframes dc-dash {
+	to {
+		stroke-dashoffset: -16;
+	}
+}
+.dc-edge path,
+path.dc-edge {
+	animation: dc-dash 1.8s linear infinite;
+}
